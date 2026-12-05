@@ -5,4 +5,9 @@ export const config = {
   clientDist: process.env.CLIENT_DIST ?? "../client/dist",
   /** Durée pendant laquelle un joueur déconnecté peut revenir avant forfait. */
   reconnectSeconds: Number(process.env.RECONNECT_SECONDS ?? 30),
+  /**
+   * Pas de simulation exécutés par tick (1 = temps réel). Sert aux tests de bout en bout
+   * pour accélérer une partie ; borné à [1, 20].
+   */
+  simSpeed: Math.min(20, Math.max(1, Math.floor(Number(process.env.SIM_SPEED ?? 1)) || 1)),
 };

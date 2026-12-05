@@ -50,7 +50,7 @@
 | `config.ts`         | variables d'environnement                                                      |
 
 Boucle : `setFixedTimestep(ctx => update(ctx.dt), 20)`. En phase `playing`, et si personne n'est déconnecté :
-`step` → diffusion des événements → `syncState` → détection de fin. Les commandes sont appliquées dès réception
+`step` (exécuté `SIM_SPEED` fois, 1 par défaut) → diffusion des événements → `syncState` → détection de fin. Les commandes sont appliquées dès réception
 (entre deux ticks) ; leurs effets partent au patch suivant.
 
 ## Client (`client/src`)
@@ -80,6 +80,13 @@ Pour passer aux sprites : créer `render/sprites/` qui implémente ces interface
 Chaque action a un bouton (`ui/Button.ts`, clic ou toucher) et un raccourci clavier qui appelle la même fonction :
 `1` `2` `3` (unités de l'âge courant), `T` (acheter la tourelle, ou la revendre si l'emplacement est occupé), `E` (évoluer).
 Les boutons « indisponibles » restent cliquables : le serveur répond par un refus explicite affiché en toast.
+
+## Test de bout en bout (`scripts/e2e.ts`)
+
+`npm run e2e` lance le vrai serveur dans un processus séparé (`SIM_SPEED=6` pour une partie d'environ 30 s réelles),
+connecte deux clients `@colyseus/sdk`, et vérifie : salon par code, compte à rebours, refus de commande,
+pause + reconnexion après une coupure, victoire par destruction de base, refus après la fin, revanche.
+`npm run e2e -- --dist` fait de même avec le serveur de production (`server/dist`).
 
 ## Build et exécution
 

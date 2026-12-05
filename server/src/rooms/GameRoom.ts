@@ -139,7 +139,8 @@ export class GameRoom extends Room<{ state: GameStateSchema }> {
         this.refreshReconnectTimeout();
         // Partie en pause tant qu'un joueur est déconnecté.
         if (this.disconnectedAt.size > 0) return;
-        step(this.sim, dt);
+        for (let i = 0; i < config.simSpeed && this.sim.phase === "playing"; i++)
+          step(this.sim, dt);
         this.flushEvents();
         syncState(this.sim, this.state);
         if (this.sim.phase === "ended") this.endGame();

@@ -108,6 +108,8 @@ dans [docs/decisions/](docs/decisions/)).
 - Pendant une déconnexion, la **partie est en pause** (plus juste que de laisser la base se faire détruire) ;
   forfait après 30 s. Quitter volontairement en cours de partie = forfait.
 - Les commandes sont refusées pendant le compte à rebours et après la fin (`not_playing`).
+- Le test e2e accélère la simulation avec `SIM_SPEED=6` (6 pas par tick, même `dt`) : le déterminisme est
+  préservé et une partie complète tient en ~30 s réelles. En production, `SIM_SPEED` reste à 1.
 - Le schéma Colyseus est une projection de l'état de simulation (copié à chaque tick) ; les événements visuels
   (coups, morts, tirs) partent dans un message `events` séparé. Le client décode l'état par réflexion.
 - Revanche : quand les deux joueurs l'ont demandée, nouvelle partie dans le même salon, mêmes côtés.

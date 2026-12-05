@@ -10,6 +10,7 @@ sur **un seul port** (2567 par défaut).
 | `PORT`              | `2567`                                             | Port HTTP + WebSocket                                                            |
 | `CLIENT_DIST`       | `../client/dist` (`/app/client/dist` dans l'image) | Dossier du build client servi en statique (`""` pour désactiver)                 |
 | `RECONNECT_SECONDS` | `30`                                               | Fenêtre de reconnexion avant forfait                                             |
+| `SIM_SPEED`         | `1`                                                | Pas de simulation par tick (1 = temps réel). **Tests uniquement** (l'e2e : 6)    |
 | `VITE_SERVER_URL`   | —                                                  | (build client uniquement) URL du serveur si elle diffère de l'origine de la page |
 
 Voir `.env.example`.
