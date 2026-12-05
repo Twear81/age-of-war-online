@@ -15,24 +15,26 @@ Les images fournies sont **générées par code** (`npm run assets:art`, sources
 voir [ADR-0006](decisions/0006-assets-generes-par-code.md)). Galerie après génération :
 `test-results/assets/art.html`.
 
-| Dossier        | Identifiant                                                  | Utilisation                                           |
-| -------------- | ------------------------------------------------------------ | ----------------------------------------------------- |
-| `units/`       | id d'unité (`clubman`, `tank`…)                              | sprite de l'unité sur le terrain                      |
-| `turrets/`     | id de tourelle (`slingTower`…)                               | tourelle posée sur la base                            |
-| `bases/`       | id d'âge (`prehistory`, `medieval`…)                         | base du joueur pour cet âge                           |
-| `backgrounds/` | id d'âge                                                     | décor plein cadre (ciel, collines **et sol**)         |
-| `projectiles/` | id de l'unité ou tourelle qui tire, ou id d'attaque spéciale | projectile d'un tir, ou projectile d'attaque spéciale |
-| `portraits/`   | id d'unité ou de tourelle                                    | icône des boutons de la barre d'actions               |
+| Dossier        | Identifiant                                                        | Utilisation                                           |
+| -------------- | ------------------------------------------------------------------ | ----------------------------------------------------- |
+| `units/`       | id d'unité (`clubman`, `tank`…)                                    | sprite de l'unité sur le terrain                      |
+| `turrets/`     | id de tourelle (`slingTower`…)                                     | tourelle posée sur la base                            |
+| `bases/`       | `<âge>-<camp>` (`medieval-0` bleu, `medieval-1` rouge) ou id d'âge | base du joueur pour cet âge, à ses couleurs           |
+| `backgrounds/` | id d'âge                                                           | décor plein cadre (ciel, collines **et sol**)         |
+| `projectiles/` | id de l'unité ou tourelle qui tire, ou id d'attaque spéciale       | projectile d'un tir, ou projectile d'attaque spéciale |
+| `portraits/`   | id d'unité, de tourelle ou d'attaque spéciale                      | icône des boutons et du panneau d'attaque spéciale    |
 
 - Formats : `webp` (prioritaire) ou `png`.
 - **Échelle : 3 px par unité de monde** (`ASSET_RESOLUTION` dans `client/src/render/layout.ts`). Les unités,
   tourelles, bases et projectiles sont affichés à l'échelle 1/3, sans recadrage : une unité de 22 de large
-  mesure environ 66 px de large dans son image. Le décor fait 2400 × 720 (taille du monde, affiché tel quel).
+  mesure environ 66 px de large dans son image. Le décor fait 1700 × 720 (taille du monde, affiché tel quel).
 - Les sprites **regardent vers la droite** ; ceux du joueur de droite sont retournés automatiquement.
 - Point d'ancrage : bas-centre (les pieds sur le sol) pour unités, tourelles et bases ; centre pour les
   projectiles, orientés selon leur trajectoire.
 - Bases : les emplacements de tourelle sont sur le flanc droit, à 55 unités du centre, aux hauteurs
   −62, −100, −138, −176 (consoles dessinées à ces endroits).
+- Bases : une image par camp ; drapeaux, tentures et lumières prennent la couleur du joueur (bleu ou rouge).
+  À défaut, `bases/<âge>.png` sert aux deux camps.
 - Portraits : 80 × 76 px (affichés à 40 × 38).
 
 ### Direction artistique

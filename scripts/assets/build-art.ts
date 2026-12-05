@@ -1,6 +1,7 @@
 /**
  * Génère les graphismes dans client/src/assets/files/ : planches d'unités (PNG + JSON Aseprite),
- * tourelles, bases, projectiles, portraits (PNG) et décors (WebP).
+ * tourelles, bases (une par camp), projectiles, portraits et icônes d'attaques spéciales (PNG) et
+ * décors (WebP).
  *
  *   npm run assets:art              # tout
  *   npm run assets:art -- tank      # seulement les assets dont l'id contient « tank »
@@ -13,6 +14,7 @@ import { relative, resolve } from "node:path";
 import { backgroundArts } from "./art/backgrounds";
 import { baseArts } from "./art/bases";
 import { composeImage, composeSheet, Rasterizer } from "./art/sheet";
+import { specialIconArts } from "./art/specials";
 import { RES } from "./art/svg";
 import { projectileArts, turretArts } from "./art/turrets";
 import { unitSheets } from "./art/units";
@@ -71,6 +73,13 @@ try {
   for (const [id, art] of baseArts(only)) {
     const img = composeImage(art.w, art.h, art.defs, art.body);
     out("bases", `${id}.png`, await raster.render(img.svg, img.width, img.height));
+  }
+  for (const [id, art] of specialIconArts(only)) {
+    out(
+      "portraits",
+      `${id}.png`,
+      await raster.portrait(art.defs.toString(), art.body, PORTRAIT.w, PORTRAIT.h),
+    );
   }
   for (const [id, art] of backgroundArts(only)) {
     const img = composeImage(art.w, art.h, art.defs, art.body, true, 1);

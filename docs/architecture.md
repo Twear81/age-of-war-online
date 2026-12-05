@@ -81,7 +81,7 @@ Interface en **Preact** (DOM), champ de bataille en **Phaser** (voir [ADR-0005](
 
 ### Caméra
 
-Le monde (2400 px) est plus large que la vue (1280 px). La caméra défile :
+Le monde (1700 px) est plus large que la vue (1280 px). La caméra défile :
 
 - **souris près d'un bord** (zone de 70 px, vitesse croissante jusqu'au bord) — sauf au-dessus de l'interface ;
 - **clavier** `←` `→` (ou `A` `D`) ;

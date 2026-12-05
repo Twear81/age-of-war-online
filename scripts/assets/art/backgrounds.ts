@@ -1,5 +1,5 @@
 /**
- * Décors (un par âge), 2400 × 720 unités : ciel, plans de silhouettes à contraste décroissant
+ * Décors (un par âge), largeur du terrain × 720 unités : ciel, plans de silhouettes à contraste décroissant
  * (perspective atmosphérique), sol à partir de y = 590. Les plans lointains n'ont pas de contour,
  * le premier plan reprend le contour des personnages pour rester dans la même direction artistique.
  */
@@ -19,6 +19,12 @@ interface Theme {
   ground: string;
   groundTop: string;
   props: (p: Pen, r: () => number) => string;
+  /** Ciel : oiseaux, ptérosaures, drones… (au-dessus des nuages lointains). */
+  sky?: (p: Pen, r: () => number) => string;
+  /** Premier plan derrière le sol (buissons, clôtures, ruines) : avec contour. */
+  fore?: (p: Pen, r: () => number) => string;
+  /** Détails posés sur le sol, sous les unités (os, cratères, rails lumineux). */
+  floor?: (p: Pen, r: () => number) => string;
 }
 
 function rng(seed: number): () => number {
@@ -80,10 +86,57 @@ function palm(p: Pen, x: number, y: number, s: number, leaf: string, trunk: stri
 
 function cloud(p: Pen, x: number, y: number, s: number, color: string): string {
   return (
+    p.ellipse(x + 6 * s, y + 5 * s, 58 * s, 11 * s, flat(shade(color, 0.22), 0.6)) +
     p.ellipse(x, y, 60 * s, 14 * s, flat(color, 0.85)) +
     p.circle(x - 20 * s, y - 10 * s, 18 * s, flat(color, 0.85)) +
     p.circle(x + 14 * s, y - 14 * s, 22 * s, flat(color, 0.85))
   );
+}
+
+/** Silhouette d'oiseau en « m » (vol plané). */
+function bird(p: Pen, x: number, y: number, s: number, color: string): string {
+  return p.path(
+    `M${x - 8 * s} ${y} Q${x - 4 * s} ${y - 5 * s} ${x} ${y} Q${x + 4 * s} ${y - 5 * s} ${x + 8 * s} ${y}`,
+    { fill: "none", stroke: color, line: 1.6 * s, cel: false },
+  );
+}
+
+/** Buisson cel-shadé en trois boules. */
+function bush(p: Pen, x: number, y: number, s: number, color: string): string {
+  return (
+    p.circle(x - 8 * s, y - 6 * s, 8 * s, { fill: color }) +
+    p.circle(x + 8 * s, y - 6 * s, 7 * s, { fill: color }) +
+    p.circle(x, y - 10 * s, 10 * s, { fill: color })
+  );
+}
+
+/** Rocher arrondi avec reflet. */
+function rock(p: Pen, x: number, y: number, s: number, color: string): string {
+  return (
+    p.path(
+      `M${x - 12 * s} ${y} Q${x - 13 * s} ${y - 10 * s} ${x - 4 * s} ${y - 13 * s} Q${x + 8 * s} ${y - 15 * s} ${x + 12 * s} ${y - 4 * s} L${x + 13 * s} ${y} Z`,
+      { fill: color },
+    ) +
+    p.path(`M${x - 6 * s} ${y - 9 * s} Q${x} ${y - 12 * s} ${x + 5 * s} ${y - 10 * s}`, {
+      fill: "none",
+      stroke: light(color, 0.45),
+      line: 1.2,
+      cel: false,
+    })
+  );
+}
+
+/** Rayons de lumière obliques partant du soleil. */
+function rays(p: Pen, cx: number, cy: number, color: string): string {
+  return [-0.5, -0.15, 0.25, 0.6]
+    .map((a) => {
+      const r = 900;
+      const x1 = cx + Math.cos(Math.PI / 2 + a) * r;
+      const x2 = cx + Math.cos(Math.PI / 2 + a + 0.08) * r;
+      const y = cy + r;
+      return p.path(`M${cx} ${cy} L${x1} ${y} L${x2} ${y} Z`, flat(color, 0.07));
+    })
+    .join("");
 }
 
 const THEMES: Record<string, Theme> = {
@@ -96,12 +149,91 @@ const THEMES: Record<string, Theme> = {
     near: "#5f6e3a",
     ground: "#6b4f34",
     groundTop: "#7f9a42",
+    sky: (p, r) => {
+      // ptérosaures
+      const out: string[] = [];
+      for (let i = 0; i < 4; i++) {
+        const x = 200 + r() * (BG.w - 400);
+        const y = 90 + r() * 120;
+        const s = 0.8 + r() * 0.6;
+        out.push(
+          p.path(
+            `M${x - 18 * s} ${y + 2 * s} L${x - 4 * s} ${y - 6 * s} L${x} ${y} L${x + 4 * s} ${y - 6 * s} L${x + 18 * s} ${y + 2 * s} L${x + 2 * s} ${y + 3 * s} L${x + 9 * s} ${y + 1 * s} L${x} ${y + 4 * s} Z`,
+            flat("#5a3a32", 0.75),
+          ),
+        );
+      }
+      return out.join("");
+    },
+    fore: (p, r) => {
+      const out: string[] = [];
+      for (let i = 0; i < 18; i++) {
+        const x = r() * BG.w;
+        const s = 0.8 + r() * 0.7;
+        // fougères
+        out.push(
+          ...[-50, -25, 0, 25, 50].map((a) => {
+            const rad = ((a - 90) * Math.PI) / 180;
+            const ex = x + Math.cos(rad) * 24 * s;
+            const ey = 590 + Math.sin(rad) * 24 * s;
+            return p.path(
+              `M${x} 590 Q${(x + ex) / 2 - 4} ${(590 + ey) / 2} ${ex} ${ey} Q${(x + ex) / 2 + 4} ${(590 + ey) / 2} ${x} 590 Z`,
+              { fill: i % 2 ? "#5c8a36" : "#4a7a2e", line: 0.8 },
+            );
+          }),
+        );
+      }
+      for (let i = 0; i < 6; i++) out.push(rock(p, r() * BG.w, 592, 1 + r() * 0.8, "#8a7e70"));
+      return out.join("");
+    },
+    floor: (p, r) => {
+      const out: string[] = [];
+      // os et squelette de grand saurien à moitié enterrés
+      const sx = BG.w * 0.5 + (r() - 0.5) * 300;
+      for (let k = 0; k < 6; k++)
+        out.push(
+          p.path(`M${sx + k * 12} 640 Q${sx + k * 12 + 8} 618 ${sx + k * 12 + 2} 604`, {
+            fill: "none",
+            stroke: "#e8dcc0",
+            line: 3,
+            cel: false,
+          }),
+        );
+      out.push(
+        p.path(`M${sx - 10} 640 L${sx + 80} 638`, {
+          fill: "none",
+          stroke: "#e8dcc0",
+          line: 3.4,
+          cel: false,
+        }),
+      );
+      for (let i = 0; i < 8; i++) {
+        const x = r() * BG.w;
+        const y = 620 + r() * 80;
+        out.push(p.rect(x, y, 14, 3, 1.5, flat("#d8ccb0", 0.8)));
+      }
+      // fissures de lave
+      for (let i = 0; i < 5; i++) {
+        const x = r() * BG.w;
+        const y = 640 + r() * 60;
+        out.push(
+          p.path(`M${x} ${y} l14 4 l10 -6 l16 5 l12 -3`, {
+            fill: "none",
+            stroke: "#ff8a3a",
+            line: 1.6,
+            cel: false,
+            opacity: 0.55,
+          }),
+        );
+      }
+      return out.join("");
+    },
     props: (p, r) => {
       const out: string[] = [];
       // volcans fumants au loin
       for (const [x, h] of [
-        [520, 260],
-        [1650, 300],
+        [380, 260],
+        [1300, 300],
       ] as const) {
         out.push(
           p.path(
@@ -134,10 +266,49 @@ const THEMES: Record<string, Theme> = {
     near: "#4f7f45",
     ground: "#6a5236",
     groundTop: "#6fa24a",
+    sky: (p, r) => {
+      const out: string[] = [];
+      for (let i = 0; i < 9; i++)
+        out.push(bird(p, 150 + r() * (BG.w - 300), 80 + r() * 150, 0.7 + r() * 0.6, "#3a4a5a"));
+      return out.join("");
+    },
+    fore: (p, r) => {
+      const out: string[] = [];
+      // champs de blé en bandes
+      for (let i = 0; i < 4; i++) {
+        const x = r() * (BG.w - 200);
+        out.push(
+          p.path(
+            `M${x} 590 L${x + 30} 572 L${x + 210} 572 L${x + 240} 590 Z`,
+            flat("#d8b85a", 0.85),
+          ),
+        );
+        for (let k = 0; k < 8; k++)
+          out.push(p.line(x + 40 + k * 22, 574, x + 34 + k * 24, 588, 1, "#b8963e"));
+      }
+      // clôture en bois
+      for (let x = 20; x < BG.w; x += 26) {
+        if (r() < 0.3) continue;
+        out.push(p.rect(x, 572, 4, 18, 1, { fill: C.woodLight, line: 0.7 }));
+      }
+      for (let i = 0; i < 10; i++) out.push(bush(p, r() * BG.w, 592, 0.8 + r() * 0.6, "#4f8a3e"));
+      return out.join("");
+    },
+    floor: (p, r) => {
+      const out: string[] = [];
+      // chemin pavé
+      for (let i = 0; i < 70; i++) {
+        const x = r() * BG.w;
+        out.push(p.ellipse(x, 600 + r() * 8, 6 + r() * 4, 2.6, flat("#8a7a62", 0.7)));
+      }
+      for (let i = 0; i < 12; i++)
+        out.push(rock(p, r() * BG.w, 650 + r() * 60, 0.6 + r() * 0.5, "#8c8478"));
+      return out.join("");
+    },
     props: (p, r) => {
       const out: string[] = [];
       // château lointain
-      const cx = 1200;
+      const cx = 1020;
       out.push(p.rect(cx - 60, 380, 120, 90, 0, flat("#8ea5b2")));
       for (const dx of [-70, 60])
         out.push(
@@ -165,9 +336,66 @@ const THEMES: Record<string, Theme> = {
     near: "#7a8a44",
     ground: "#76583a",
     groundTop: "#9aa24a",
+    sky: (p, r) => {
+      const out: string[] = [];
+      // montgolfière
+      const x = BG.w * 0.7;
+      out.push(
+        p.circle(x, 150, 26, { fill: "#c9553e" }),
+        p.path(`M${x - 26} 152 Q${x} 196 ${x + 26} 152`, { fill: "#e8c060", line: 0.8 }),
+        p.line(x - 8, 180, x - 5, 194, 0.8, "#4a3a2a"),
+        p.line(x + 8, 180, x + 5, 194, 0.8, "#4a3a2a"),
+        p.rect(x - 6, 194, 12, 8, 1.5, { fill: C.wood }),
+      );
+      for (let i = 0; i < 6; i++)
+        out.push(bird(p, 100 + r() * (BG.w - 200), 90 + r() * 140, 0.7 + r() * 0.5, "#6a4a3a"));
+      return out.join("");
+    },
+    fore: (p, r) => {
+      const out: string[] = [];
+      // rangs de vigne
+      for (let i = 0; i < 3; i++) {
+        const x0 = r() * (BG.w - 260);
+        for (let k = 0; k < 12; k++) {
+          const x = x0 + k * 20;
+          out.push(
+            p.line(x, 590, x, 572, 1.4, C.wood),
+            p.circle(x, 574, 5.4, { fill: "#6f8a3a", line: 0.7 }),
+          );
+        }
+        out.push(p.line(x0, 576, x0 + 220, 576, 0.8, C.wood));
+      }
+      // fontaine / statue au loin sur la droite
+      const fx = BG.w * 0.22;
+      out.push(
+        p.rect(fx - 18, 576, 36, 14, 2, { fill: "#cbbd9e" }),
+        p.rect(fx - 4, 548, 8, 28, 2, { fill: "#cbbd9e" }),
+        p.circle(fx, 544, 6, { fill: "#cbbd9e" }),
+      );
+      for (let i = 0; i < 8; i++) out.push(bush(p, r() * BG.w, 592, 0.7 + r() * 0.5, "#6f8a3a"));
+      return out.join("");
+    },
+    floor: (p, r) => {
+      const out: string[] = [];
+      // ornières de chariots et boulets perdus
+      out.push(
+        p.path(`M0 606 L${BG.w} 606 M0 614 L${BG.w} 614`, {
+          fill: "none",
+          stroke: "#5e4630",
+          line: 1.4,
+          cel: false,
+          opacity: 0.6,
+        }),
+      );
+      for (let i = 0; i < 6; i++)
+        out.push(p.circle(r() * BG.w, 640 + r() * 60, 3.4, { fill: C.iron }));
+      for (let i = 0; i < 8; i++)
+        out.push(rock(p, r() * BG.w, 650 + r() * 60, 0.6 + r() * 0.4, "#9a8a70"));
+      return out.join("");
+    },
     props: (p, r) => {
       const out: string[] = [];
-      for (const x of [380, 1100, 1900]) {
+      for (const x of [300, 860, 1480]) {
         const y = 470;
         out.push(
           p.path(
@@ -210,6 +438,79 @@ const THEMES: Record<string, Theme> = {
     near: "#5a5e4a",
     ground: "#5a5048",
     groundTop: "#7a7a52",
+    sky: (p, r) => {
+      const out: string[] = [];
+      // hélicoptère lointain
+      const x = BG.w * 0.62;
+      const y = 120;
+      out.push(
+        p.ellipse(x, y, 18, 7, flat("#3a4048", 0.8)),
+        p.rect(x + 12, y - 2, 24, 3, 1, flat("#3a4048", 0.8)),
+        p.line(x - 22, y - 10, x + 22, y - 10, 1.6, "#3a4048"),
+        p.line(x, y - 7, x, y - 10, 1.6, "#3a4048"),
+      );
+      for (let i = 0; i < 5; i++) out.push(bird(p, r() * BG.w, 80 + r() * 100, 0.6, "#3a3a3a"));
+      return out.join("");
+    },
+    fore: (p, r) => {
+      const out: string[] = [];
+      // poteaux électriques et câbles
+      let prev: [number, number] | null = null;
+      for (let x = 60; x < BG.w; x += 260) {
+        out.push(
+          p.rect(x - 2, 520, 4, 70, 1, { fill: "#4a3a2e", line: 0.7 }),
+          p.rect(x - 12, 526, 24, 3, 1, { fill: "#4a3a2e", line: 0.6 }),
+        );
+        if (prev)
+          out.push(
+            p.path(`M${prev[0]} 527 Q${(prev[0] + x) / 2} 545 ${x} 527`, {
+              fill: "none",
+              stroke: "#2c2f35",
+              line: 0.8,
+              cel: false,
+            }),
+          );
+        prev = [x, 527];
+      }
+      // barbelés
+      for (let x = 0; x < BG.w; x += 90) {
+        if (r() < 0.35) continue;
+        out.push(
+          p.line(x, 590, x + 4, 572, 1.6, C.gunmetal),
+          p.line(x + 60, 590, x + 56, 572, 1.6, C.gunmetal),
+          p.path(`M${x} 578 Q${x + 15} 572 ${x + 30} 578 Q${x + 45} 584 ${x + 60} 578`, {
+            fill: "none",
+            stroke: "#3a3e44",
+            line: 1,
+            cel: false,
+          }),
+        );
+      }
+      for (let i = 0; i < 7; i++) out.push(rock(p, r() * BG.w, 592, 0.9 + r() * 0.7, "#7a7468"));
+      return out.join("");
+    },
+    floor: (p, r) => {
+      const out: string[] = [];
+      // cratères d'obus
+      for (let i = 0; i < 6; i++) {
+        const x = r() * BG.w;
+        const y = 630 + r() * 70;
+        const s = 0.8 + r() * 0.8;
+        out.push(
+          p.ellipse(x, y, 26 * s, 6 * s, flat("#3e3630", 0.8)),
+          p.path(`M${x - 26 * s} ${y} Q${x} ${y - 9 * s} ${x + 26 * s} ${y}`, {
+            fill: "none",
+            stroke: "#7a6e60",
+            line: 1.4,
+            cel: false,
+          }),
+        );
+      }
+      // douilles et débris
+      for (let i = 0; i < 20; i++)
+        out.push(p.rect(r() * BG.w, 610 + r() * 100, 4, 1.6, 0.6, flat("#c9a03e", 0.7)));
+      return out.join("");
+    },
     props: (p, r) => {
       const out: string[] = [];
       let x = 0;
@@ -256,6 +557,66 @@ const THEMES: Record<string, Theme> = {
     near: "#3a3a5a",
     ground: "#2c2f40",
     groundTop: "#4a5a7a",
+    sky: (p, r) => {
+      const out: string[] = [];
+      // aurore
+      const aur = p.defs.gradient("aurora", [
+        [0, "#5ef0ff", 0],
+        [0.5, "#5ef0ff", 0.18],
+        [1, "#ff5ad6", 0],
+      ]);
+      out.push(
+        p.path(
+          `M0 220 Q${BG.w * 0.3} 120 ${BG.w * 0.6} 200 T${BG.w} 160 L${BG.w} 260 Q${BG.w * 0.6} 300 ${BG.w * 0.3} 230 T0 300 Z`,
+          flat(aur),
+        ),
+      );
+      // véhicules volants (traînées)
+      for (let i = 0; i < 8; i++) {
+        const x = r() * BG.w;
+        const y = 240 + r() * 160;
+        const c = r() < 0.5 ? C.glow : C.glowHot;
+        out.push(
+          p.rect(x, y, 40 + r() * 40, 1.6, 0.8, flat(c, 0.5)),
+          p.rect(x + 40, y - 1.4, 8, 4, 2, flat("#e6ebf1", 0.9)),
+        );
+      }
+      return out.join("");
+    },
+    fore: (p, r) => {
+      const out: string[] = [];
+      // bornes lumineuses et panneaux holographiques
+      for (let x = 40; x < BG.w; x += 140) {
+        const c = r() < 0.5 ? C.glow : C.glowHot;
+        out.push(
+          p.rect(x - 3, 566, 6, 24, 2, { fill: C.armorDark, line: 0.7 }),
+          p.circle(x, 564, 4, flat(c)),
+          p.circle(x, 564, 9, flat(c, 0.25)),
+        );
+        if (r() < 0.25)
+          out.push(
+            p.rect(x + 20, 520, 50, 30, 3, flat(c, 0.22)),
+            p.rect(x + 20, 520, 50, 30, 3, { fill: "none", stroke: c, line: 1, cel: false }),
+            p.line(x + 45, 550, x + 45, 590, 1.2, C.armorDark),
+          );
+      }
+      return out.join("");
+    },
+    floor: (p) => {
+      const out: string[] = [];
+      // grille lumineuse en perspective
+      const glowGrid = {
+        fill: "none",
+        stroke: C.glow,
+        line: 0.8,
+        cel: false,
+        opacity: 0.35,
+      } as const;
+      for (const y of [604, 624, 652, 690]) out.push(p.path(`M0 ${y} L${BG.w} ${y}`, glowGrid));
+      for (let x = -400; x < BG.w + 400; x += 80)
+        out.push(p.path(`M${x} 596 L${x + (x - BG.w / 2) * 0.6} 720`, glowGrid));
+      return out.join("");
+    },
     props: (p, r) => {
       const out: string[] = [];
       for (let i = 0; i < 140; i++)
@@ -263,8 +624,8 @@ const THEMES: Record<string, Theme> = {
           p.circle(r() * BG.w, r() * 300, 0.8 + r() * 1.4, flat("#ffffff", 0.4 + r() * 0.5)),
         );
       out.push(
-        p.circle(1900, 140, 70, flat("#c9b8f0", 0.9)),
-        p.circle(1880, 125, 70, flat("#2a2450", 0.35)),
+        p.circle(1420, 140, 70, flat("#c9b8f0", 0.9)),
+        p.circle(1400, 125, 70, flat("#2a2450", 0.35)),
       );
       let x = 0;
       while (x < BG.w) {
@@ -319,13 +680,33 @@ function draw(theme: Theme, seed: number): { defs: Defs; body: string } {
     `<circle cx="${BG.w * 0.32}" cy="170" r="190" fill="${sunGlow}"/>`,
     p.circle(BG.w * 0.32, 170, 46, flat(theme.sun)),
   );
+  parts.push(rays(p, BG.w * 0.32, 170, theme.sun));
   for (let i = 0; i < 7; i++)
     parts.push(cloud(p, r() * BG.w, 60 + r() * 150, 0.7 + r() * 0.8, light(theme.skyLow, 0.35)));
+  if (theme.sky) parts.push(theme.sky(p, r));
   parts.push(p.path(ridge(470, 170, 0.0026, seed, 18), flat(theme.far)));
   const propsBack = theme.props(p, r);
   parts.push(p.path(ridge(540, 110, 0.0043, seed + 2), flat(mixColor(theme.far, theme.mid, 0.6))));
   parts.push(propsBack);
-  parts.push(p.path(ridge(585, 50, 0.007, seed + 4), { fill: theme.near, line: 0, cel: false }));
+  // brume au pied des plans lointains (perspective atmosphérique)
+  const haze = defs.gradient(`haze${seed}`, [
+    [0, theme.skyLow, 0],
+    [1, theme.skyLow, 0.45],
+  ]);
+  parts.push(`<rect x="0" y="430" width="${BG.w}" height="${BG.ground - 430}" fill="${haze}"/>`);
+  const nearRidge = ridge(585, 50, 0.007, seed + 4);
+  parts.push(p.path(nearRidge, { fill: theme.near, line: 0, cel: false }));
+  // liseré de lumière sur la crête du plan proche
+  parts.push(
+    p.path(nearRidge.replace(/ L\d+ \d+ Z$/, ""), {
+      fill: "none",
+      stroke: light(theme.near, 0.35),
+      line: 2,
+      cel: false,
+      opacity: 0.7,
+    }),
+  );
+  if (theme.fore) parts.push(theme.fore(p, r));
   // sol
   parts.push(
     p.rect(-2, BG.ground, BG.w + 4, BG.h - BG.ground + 2, 0, {
@@ -334,6 +715,12 @@ function draw(theme: Theme, seed: number): { defs: Defs; body: string } {
       cel: false,
     }),
   );
+  // strate sombre sous la terre de surface, puis bande d'herbe
+  parts.push(
+    p.rect(-2, BG.ground + 40, BG.w + 4, 6, 0, flat(shade(theme.ground, 0.25), 0.6)),
+    p.rect(-2, BG.ground + 4, BG.w + 4, 14, 0, flat(light(theme.ground, 0.1), 0.6)),
+  );
+  if (theme.floor) parts.push(theme.floor(p, r));
   parts.push(p.rect(-2, BG.ground - 3, BG.w + 4, 9, 0, { fill: theme.groundTop, cel: false }));
   for (let i = 0; i < 160; i++) {
     const x = r() * BG.w;

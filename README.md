@@ -135,7 +135,7 @@ dans [docs/decisions/](docs/decisions/)).
 **Technique**
 
 - `step()` est déterministe et sans effet de bord externe, mais **modifie l'état reçu** (pas de copie à chaque tick).
-- Le monde fait 2400 unités (1:1 en pixels) pour une vue de 1280 px : la caméra défile (bords de l'écran, `←` `→`,
+- Le monde fait 1700 unités (1:1 en pixels) pour une vue de 1280 px : la caméra défile (bords de l'écran, `←` `→`,
   mini-carte), comme dans le genre.
 - Interface en **Preact + signals** (DOM/CSS) et Phaser limité au champ de bataille : beaucoup moins de code qu'une
   interface dessinée dans le canevas ([ADR-0005](docs/decisions/0005-ui-preact-phaser-terrain.md)).

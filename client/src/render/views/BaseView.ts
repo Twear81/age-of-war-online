@@ -18,7 +18,7 @@ interface Slot {
 }
 
 /**
- * Base : image `bases/<ageId>.png` si fournie, sinon tour géométrique teintée par l'âge.
+ * Base : image `bases/<ageId>-<camp>.png` (ou `bases/<ageId>.png`) si fournie, sinon tour géométrique.
  * Les emplacements de tourelle sont empilés sur la façade tournée vers l'ennemi.
  */
 export class BattleBaseView implements BaseView {
@@ -32,12 +32,14 @@ export class BattleBaseView implements BaseView {
   private readonly slots: Slot[] = [];
   private readonly dir: 1 | -1;
   private readonly width: number;
+  private readonly player: 0 | 1;
   private age = -1;
 
   constructor(
     private readonly scene: Phaser.Scene,
     player: 0 | 1,
   ) {
+    this.player = player;
     this.dir = facing(player);
     this.x = worldX(BALANCE.baseX[player]);
     const w = BALANCE.baseWidth;
@@ -108,7 +110,10 @@ export class BattleBaseView implements BaseView {
     if (age === this.age) return;
     this.age = age;
     this.roof.fillColor = ageColor(age);
-    const key = assetKey.base(AGES[age]?.id ?? "");
+    // Variante aux couleurs du camp (`bases/<âge>-<camp>`), sinon image commune de l'âge.
+    const ageId = AGES[age]?.id ?? "";
+    const own = assetKey.base(`${ageId}-${this.player}`);
+    const key = this.scene.textures.exists(own) ? own : assetKey.base(ageId);
     const hasImage = this.scene.textures.exists(key);
     this.shapeTower.setVisible(!hasImage);
     this.image.setVisible(hasImage);

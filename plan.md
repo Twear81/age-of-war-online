@@ -8,7 +8,7 @@ Branche : `feat/retours-playtest`. Une case cochée = fait, testé et poussé.
 - [x] Descriptions d'unités (bandeau sous le menu Unités) retirées.
 - [x] Cliquer sur une unité de la file de production l'annule (remboursée à 100 %), nouvelle commande `cancelSpawn`.
 - [x] Super pouvoir en haut à droite, sous la barre d'actions : jauge qui se remplit + icône du pouvoir
-      (l'icône dédiée par pouvoir arrive avec la passe graphique, en attendant : éclair générique).
+      avec l'icône dédiée du pouvoir.
 - [x] Plus aucun chiffre de dégâts flottant (unités et base).
 
 ## Caméra et carte
@@ -44,12 +44,15 @@ Branche : `feat/retours-playtest`. Une case cochée = fait, testé et poussé.
 
 ## Graphismes
 
-- [ ] Décors moins « cheap » : plus de plans, de détails et de lumière, au format de la nouvelle carte (1700).
-- [ ] Drapeaux médiévaux : accrochés à leur mât (ils flottent dans le vide).
-- [ ] Couleurs des joueurs (bleu / rouge) sur les bases de tous les âges : drapeaux **et** détails
-      (tentures, bandes, lumières), au lieu d'une couleur commune.
-- [ ] Nouvelle passe sur les bâtiments (bases) qui font cheap.
-- [ ] Icône dédiée pour chaque super pouvoir (utilisée par le HUD).
+- [x] Décors moins « cheap » : plus de plans, de détails et de lumière, au format de la nouvelle carte (1700) :
+      rayons de soleil, brume, nuages ombrés, faune/véhicules dans le ciel, premier plan (fougères, blé,
+      vignes, barbelés, bornes), détails au sol (squelette, pavés, ornières, cratères, grille lumineuse).
+- [x] Drapeaux médiévaux : accrochés à leur mât, lui-même planté sur un merlon (et plus dans le vide).
+- [x] Couleurs des joueurs (bleu / rouge) sur les bases de tous les âges : drapeaux **et** détails
+      (tentures, peintures, dôme, bandeau, énergie) ; une image par camp (`bases/<âge>-<camp>.png`).
+- [x] Nouvelle passe sur les bâtiments (bases) : appareil de pierre, fenêtres éclairées, portes, tentes,
+      lierre, sacs de sable, insignes, socles.
+- [x] Icône dédiée pour chaque super pouvoir (médaillon `portraits/<id>.png`, utilisée par le HUD).
 
 ## Livraison
 
