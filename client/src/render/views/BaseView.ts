@@ -1,7 +1,7 @@
 import { AGES, BALANCE, getTurretDef, MAX_TURRET_SLOTS } from "@aow/shared";
 import Phaser from "phaser";
 import { assetKey } from "../../assets/resolve";
-import { ASSET_RESOLUTION, BASE_HEIGHT, FONT, GROUND_Y, worldX } from "../layout";
+import { ASSET_RESOLUTION, BASE_HEIGHT, FONT, facing, GROUND_Y, worldX } from "../layout";
 import { ageColor, hpColor, playerColor } from "../palette";
 import type { BaseView } from "../types";
 
@@ -38,7 +38,7 @@ export class BattleBaseView implements BaseView {
     private readonly scene: Phaser.Scene,
     player: 0 | 1,
   ) {
-    this.dir = player === 0 ? 1 : -1;
+    this.dir = facing(player);
     this.x = worldX(BALANCE.baseX[player]);
     const w = BALANCE.baseWidth;
     this.width = w;

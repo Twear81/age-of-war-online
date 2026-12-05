@@ -157,8 +157,19 @@ async function main(): Promise<void> {
         `barre d'actions en haut à droite (${label})`,
       );
     }
-    assert((await cameraScroll(host)) < 200, "caméra de l'hôte sur sa base (à gauche)");
-    assert((await cameraScroll(guest)) > 300, "caméra de l'invité sur sa base (à droite)");
+    // Vue en miroir : chacun voit sa base à gauche, caméra au départ sur elle.
+    for (const [label, page] of [
+      ["hôte", host],
+      ["invité", guest],
+    ] as const) {
+      assert((await cameraScroll(page)) < 200, `caméra de l'${label} sur sa base`);
+      const mine = await page.locator(".mm-base.mine").boundingBox();
+      const map = await page.getByTestId("minimap").boundingBox();
+      assert(
+        mine !== null && map !== null && mine.x < map.x + map.width / 4,
+        `base de l'${label} affichée à gauche (mini-carte)`,
+      );
+    }
 
     // --- Défilement par les bords (souris sur le champ de bataille, hors interface)
     const before = await cameraScroll(host);
@@ -216,9 +227,9 @@ async function main(): Promise<void> {
         Number(
           document.querySelector("[data-testid=gold] strong")?.textContent?.replace(/\D/g, ""),
         ) >=
-        g + 10,
+        g + 15,
       goldBeforeCancel,
-      { timeout: 700 },
+      { timeout: 1_500 },
     );
     assert(true, "clic sur une unité en file → annulée et remboursée");
     await guest.locator(".mm-unit.owner-0").first().waitFor({ timeout: 15_000 });

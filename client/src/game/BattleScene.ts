@@ -8,7 +8,7 @@ import { AudioManager, SFX } from "../audio/AudioManager";
 import { sfxCandidates, spatialize, turretSfx, unitSfx } from "../audio/sfxKeys";
 import { InterpolationBuffer } from "../net/interpolation";
 import type { RemoteState } from "../net/types";
-import { VIEW_WIDTH, WORLD_WIDTH, worldX } from "../render/layout";
+import { setViewSeat, VIEW_WIDTH, WORLD_WIDTH, worldX } from "../render/layout";
 import { playerColor } from "../render/palette";
 import type { BaseView, EffectsView, SceneryView, UnitView, ViewFactory } from "../render/types";
 import { defaultViewFactory } from "../render/views";
@@ -33,6 +33,7 @@ export class BattleScene extends Phaser.Scene {
   private audio!: AudioManager;
   private readonly cleanups: (() => void)[] = [];
   private cameraPlaced = false;
+  private fieldReady = false;
   private lastPhase = "";
 
   constructor(
@@ -52,10 +53,8 @@ export class BattleScene extends Phaser.Scene {
 
   create(): void {
     this.cameras.main.setBounds(0, 0, WORLD_WIDTH, this.scale.height);
-    this.scenery = this.views.createScenery(this);
-    this.bases = [this.views.createBase(this, 0), this.views.createBase(this, 1)];
-    this.effects = this.views.createEffects(this);
     this.audio = new AudioManager(this.sound);
+    this.buildField();
 
     this.cleanups.push(this.session.onEvents((events) => this.playEvents(events)));
     this.cleanups.push(
@@ -76,8 +75,25 @@ export class BattleScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.DESTROY, () => this.teardown());
   }
 
+  /**
+   * Construit décor, bases et effets dès que le siège est connu : la vue est en miroir pour le
+   * joueur 1 (sa base à gauche), il faut donc savoir de quel côté on est avant de placer quoi que ce soit.
+   */
+  private buildField(): boolean {
+    if (this.fieldReady) return true;
+    const seat = this.session.mySeat();
+    if (seat === null) return false;
+    setViewSeat(seat);
+    this.scenery = this.views.createScenery(this);
+    this.bases = [this.views.createBase(this, 0), this.views.createBase(this, 1)];
+    this.effects = this.views.createEffects(this);
+    this.fieldReady = true;
+    return true;
+  }
+
   private teardown(): void {
     for (const cleanup of this.cleanups.splice(0)) cleanup();
+    setViewSeat(null);
     this.audio?.destroy();
   }
 
@@ -93,6 +109,7 @@ export class BattleScene extends Phaser.Scene {
 
   // ── Effets et sons ─────────────────────────────────────────────
   private playEvents(events: GameEvent[]): void {
+    if (!this.fieldReady) return;
     const seat = this.session.mySeat();
     for (const e of events) {
       switch (e.type) {
@@ -207,6 +224,7 @@ export class BattleScene extends Phaser.Scene {
   override update(_time: number, deltaMs: number): void {
     const state = this.state;
     if (!state?.players || state.players.length < 2) return;
+    if (!this.buildField()) return;
     const seat = this.session.mySeat();
 
     this.updateCamera(deltaMs / 1000, seat);
@@ -233,12 +251,8 @@ export class BattleScene extends Phaser.Scene {
   private updateCamera(dt: number, seat: 0 | 1 | null): void {
     const cam = this.cameras.main;
     if (!this.cameraPlaced && seat !== null) {
-      // Départ sur sa propre base, côté champ de bataille.
-      cam.scrollX = centerOn(
-        this.bases[seat].x + (seat === 0 ? 400 : -400),
-        VIEW_WIDTH,
-        WORLD_WIDTH,
-      );
+      // Départ sur sa propre base (toujours à gauche grâce au miroir), côté champ de bataille.
+      cam.scrollX = centerOn(this.bases[seat].x + 400, VIEW_WIDTH, WORLD_WIDTH);
       this.cameraPlaced = true;
     }
     const keyboard = (cameraInput.right.value ? 1 : 0) - (cameraInput.left.value ? 1 : 0);
