@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { assetKey } from "../../assets/resolve";
-import { ASSET_RESOLUTION, FONT, GROUND_Y } from "../layout";
+import { ASSET_RESOLUTION, GROUND_Y } from "../layout";
 import type { EffectsView, ProjectileOptions } from "../types";
 
 const UNIT_Y = GROUND_Y - 22;
@@ -15,32 +15,9 @@ const SPECIAL_LOOK: Record<string, { color: number; size: number; count: number;
     orbitalLaser: { color: 0x7af0ff, size: 6, count: 3, beam: true },
   };
 
-/** Effets cosmétiques : chiffres de dégâts, projectiles, impacts, attaques spéciales, évolution. */
+/** Effets cosmétiques : projectiles, impacts, attaques spéciales, évolution. */
 export class BattleEffects implements EffectsView {
   constructor(private readonly scene: Phaser.Scene) {}
-
-  damageNumber(x: number, amount: number, color: number, high = false): void {
-    const y = high ? GROUND_Y - 250 : GROUND_Y - 64;
-    const text = this.scene.add
-      .text(x + Phaser.Math.Between(-8, 8), y, `-${Math.round(amount).toLocaleString("fr-FR")}`, {
-        fontFamily: FONT,
-        fontSize: high ? "20px" : "15px",
-        fontStyle: "bold",
-        color: Phaser.Display.Color.IntegerToColor(color).rgba,
-        stroke: "#000000",
-        strokeThickness: 3,
-      })
-      .setOrigin(0.5)
-      .setDepth(50);
-    this.scene.tweens.add({
-      targets: text,
-      y: y - 38,
-      alpha: 0,
-      duration: 750,
-      ease: "Cubic.Out",
-      onComplete: () => text.destroy(),
-    });
-  }
 
   projectile({ fromX, fromY, toX, color, assetId, big }: ProjectileOptions): void {
     const startY = fromY ?? UNIT_Y - 10;

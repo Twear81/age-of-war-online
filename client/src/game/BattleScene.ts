@@ -141,7 +141,6 @@ export class BattleScene extends Phaser.Scene {
           if (e.target === "base") {
             const base = this.bases[e.owner];
             base.flash();
-            this.effects.damageNumber(base.x, e.amount, 0xffd166, true);
             if (e.owner === seat) {
               this.cameras.main.shake(80, 0.002);
               this.audio.play(SFX.baseHit, this.at(base.x));

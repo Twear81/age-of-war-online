@@ -46,7 +46,6 @@ export interface ProjectileOptions {
 }
 
 export interface EffectsView {
-  damageNumber(x: number, amount: number, color: number, high?: boolean): void;
   projectile(options: ProjectileOptions): void;
   impact(x: number, color: number): void;
   /** Début d'attaque spéciale : assombrit la zone touchée. */

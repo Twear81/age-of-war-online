@@ -148,7 +148,6 @@ dans [docs/decisions/](docs/decisions/)).
 
 - Noms, chiffres, visuels et sons sont **originaux** : on reprend les mécaniques du genre, pas le contenu d'un jeu
   existant ([docs/reference-analysis.md](docs/reference-analysis.md)).
-- Musique : le jeu joue en boucle `client/src/assets/files/music/battle.(ogg|mp3)` pendant la partie. **Aucune piste
-  n'est fournie** : une musique extraite de YouTube ou d'un autre jeu ne peut pas être redistribuée dans un dépôt
-  public. Déposez une piste dont vous avez les droits (composition, CC0/CC-BY, licence achetée), ou montez-la dans
-  le conteneur pour un usage privé ([docs/assets.md](docs/assets.md#droits)).
+- Musique : le jeu joue en boucle `client/src/assets/files/music/battle.(ogg|mp3)` pendant la partie, à tous les âges.
+  Ce dossier est **ignoré par git** (morceau sous droits, voir [docs/assets.md](docs/assets.md#crédits)) : déposez-y
+  votre piste avant `docker build` ; sans fichier, le jeu tourne sans musique.

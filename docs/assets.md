@@ -135,4 +135,6 @@ des fichiers non redistribuables, les monter dans l'image Docker au lieu de les 
 ### Crédits
 
 - Graphismes et bruitages : générés par le projet (`scripts/assets/`), même licence que le code.
-- Aucun asset tiers pour l'instant.
+- Musique de partie : « Glorious Morning », Waterflame. Morceau sous droits d'auteur, **non versionné**
+  (`client/src/assets/files/music/` est dans `.gitignore`) : il est déposé à la main sur le poste qui construit
+  l'image Docker, et embarqué dans l'image. Un clone du dépôt joue donc sans musique.

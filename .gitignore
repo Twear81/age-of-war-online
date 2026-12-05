@@ -7,3 +7,6 @@ coverage/
 .vite/
 *.tsbuildinfo
 test-results/
+
+# Musique sous droits d'auteur : présente en local et dans l'image Docker, jamais dans le dépôt public
+client/src/assets/files/music/
