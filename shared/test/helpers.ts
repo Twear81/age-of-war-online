@@ -1,4 +1,4 @@
-import { BALANCE, getUnitDef } from "../src/data";
+import { AGES, BALANCE, getUnitDef } from "../src/data";
 import { type GameState, type PlayerIndex, step, type UnitState } from "../src/sim";
 
 export const DT = 1 / BALANCE.tickRate;
@@ -33,7 +33,7 @@ export function placeUnit(
   return unit;
 }
 
-/** Désactive le revenu passif implicite dans les assertions d'or en le soustrayant. */
-export function passiveGold(seconds: number): number {
-  return BALANCE.passiveGoldPerSecond * seconds;
+/** Revenu passif gagné en `seconds` secondes à l'âge donné (pour les assertions d'or). */
+export function passiveGold(seconds: number, age = 0): number {
+  return (AGES[age]?.passiveGoldPerSecond ?? 0) * seconds;
 }

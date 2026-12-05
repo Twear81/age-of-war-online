@@ -1,3 +1,4 @@
+import type { RejectReason } from "@aow/shared";
 import { Client, type Room } from "@colyseus/sdk";
 
 export const ROOM_NAME = "game";
@@ -69,19 +70,25 @@ export async function resumeRoom(): Promise<Room | null> {
   }
 }
 
-const REASONS: Record<string, string> = {
+/** Textes des refus : le type garantit qu'aucun code du protocole n'est oublié. */
+const REASONS: Record<RejectReason | "invalid_command", string> = {
   not_playing: "La partie n'est pas en cours",
   invalid_command: "Commande invalide",
   unknown_unit: "Unité inconnue",
-  wrong_age: "Unité d'un autre âge",
+  unknown_turret: "Tourelle inconnue",
+  wrong_age: "Pas disponible à cet âge",
   not_enough_gold: "Or insuffisant",
   queue_full: "File de production pleine",
-  turret_slot_full: "Emplacement de tourelle occupé",
-  no_turret: "Aucune tourelle à vendre",
+  invalid_slot: "Emplacement inexistant",
+  slot_occupied: "Emplacement déjà occupé",
+  no_free_slot: "Aucun emplacement de tourelle libre",
+  slot_empty: "Aucune tourelle à vendre ici",
+  max_slots: "Nombre maximal d'emplacements atteint",
   max_age: "Dernier âge atteint",
   not_enough_xp: "XP insuffisante pour évoluer",
+  special_cooldown: "Attaque spéciale en recharge",
 };
 
 export function rejectReasonText(reason: string): string {
-  return REASONS[reason] ?? reason;
+  return Object.hasOwn(REASONS, reason) ? REASONS[reason as keyof typeof REASONS] : reason;
 }

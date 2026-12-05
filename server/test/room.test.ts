@@ -5,6 +5,15 @@ import { createServer, ROOM_NAME } from "../src/app";
 import { isValidRoomCode } from "../src/roomCode";
 import type { GameRoom } from "../src/rooms/GameRoom";
 
+/** Attend qu'une condition devienne vraie (l'ordre exact des patchs n'est pas garanti). */
+async function until(predicate: () => boolean, timeoutMs = 2000): Promise<void> {
+  const start = Date.now();
+  while (!predicate()) {
+    if (Date.now() - start > timeoutMs) throw new Error("condition non atteinte à temps");
+    await new Promise((r) => setTimeout(r, 10));
+  }
+}
+
 let colyseus: ColyseusTestServer;
 
 beforeAll(async () => {
@@ -105,7 +114,7 @@ describe("commandes", () => {
 
   it("refuse les commandes avant le début de la partie", async () => {
     const host = await colyseus.sdk.create(ROOM_NAME, {});
-    host.send("buyTurret");
+    host.send("buyTurret", { turretId: "slingTower" });
     expect(await host.waitForMessage("rejected")).toEqual({
       command: "buyTurret",
       reason: "not_playing",
@@ -124,6 +133,29 @@ describe("commandes", () => {
     await new Promise((r) => setTimeout(r, 300));
     expect(unit?.x).toBeGreaterThan(x0);
   });
+
+  it("synchronise les emplacements de tourelle et la recharge de l'attaque spéciale", async () => {
+    const { host, room } = await startMatch();
+    // biome-ignore lint/complexity/useLiteralKeys: accès volontaire au champ privé `sim` en test
+    room["sim"].players[0].gold = 10_000;
+    host.send("buySlot");
+    host.send("buyTurret", { turretId: "rockCatapult", slot: 1 });
+    host.send("special");
+    await host.waitForMessage("events"); // événements "turret" et "special"
+    await room.waitForNextPatch();
+    const me = room.state.players[0];
+    expect(me?.turrets.map((t) => t.turretId)).toEqual(["", "rockCatapult"]);
+    expect(me?.specialCooldown).toBeGreaterThan(50);
+
+    host.send("sellTurret", { slot: 1 });
+    await room.waitForNextPatch();
+    expect(me?.turrets.map((t) => t.turretId)).toEqual(["", ""]);
+    host.send("special");
+    expect(await host.waitForMessage("rejected")).toEqual({
+      command: "special",
+      reason: "special_cooldown",
+    });
+  });
 });
 
 describe("déconnexion", () => {
@@ -132,8 +164,7 @@ describe("déconnexion", () => {
     host.reconnection.enabled = false;
     const token = host.reconnectionToken;
     await host.leave(false); // coupure non volontaire
-    await room.waitForNextPatch();
-    expect(room.state.players[0]?.connected).toBe(false);
+    await until(() => room.state.players[0]?.connected === false);
     expect(room.state.reconnectTimeout).toBeGreaterThan(0);
     const timeBefore = room.state.time;
     await new Promise((r) => setTimeout(r, 200));
@@ -141,8 +172,7 @@ describe("déconnexion", () => {
 
     const back = await colyseus.sdk.reconnect(token);
     expect(back.roomId).toBe(room.roomId);
-    await room.waitForNextPatch();
-    expect(room.state.players[0]?.connected).toBe(true);
+    await until(() => room.state.players[0]?.connected === true);
     expect(room.state.phase).toBe("playing");
     await new Promise((r) => setTimeout(r, 200));
     expect(room.state.time).toBeGreaterThan(timeBefore);

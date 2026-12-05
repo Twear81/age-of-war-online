@@ -148,7 +148,9 @@ export class GameScene extends Phaser.Scene {
     const seat = this.mySeat();
     const me = seat === null ? undefined : this.state.players[seat];
     if (!me) return;
-    this.room.send(me.turretId ? "sellTurret" : "buyTurret");
+    // Adaptation transitoire (emplacement 0 uniquement) : la refonte de l'interface gère les 4 emplacements.
+    if (me.turrets[0]?.turretId) this.room.send("sellTurret", { slot: 0 });
+    else this.room.send("buyTurret", { turretId: getAgeDef(me.age).turrets[0] });
   }
 
   private bindKeyboard(): void {
@@ -243,7 +245,7 @@ export class GameScene extends Phaser.Scene {
       if (!p) continue;
       this.bases[i].setHp(p.baseHp, getAgeDef(p.age).baseMaxHp);
       this.bases[i].setAge(p.age);
-      this.bases[i].setTurret(p.turretId);
+      this.bases[i].setTurret(p.turrets[0]?.turretId ?? "");
     }
     const seat = this.mySeat();
     this.hud.update(state, seat);

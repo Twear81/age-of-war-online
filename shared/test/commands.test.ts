@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { AGES, BALANCE, TURRETS, UNITS } from "../src/data";
-import { applyCommand, createGame, takeEvents } from "../src/sim";
+import { AGES, BALANCE, MAX_TURRET_SLOTS, SPECIALS, TURRETS, UNITS } from "../src/data";
+import { applyCommand, createGame, nextSlotCost, takeEvents } from "../src/sim";
 
 describe("createGame", () => {
   it("initialise deux joueurs identiques", () => {
@@ -12,7 +12,8 @@ describe("createGame", () => {
       expect(p.age).toBe(0);
       expect(p.baseHp).toBe(AGES[0]?.baseMaxHp);
       expect(p.queue).toEqual([]);
-      expect(p.turret).toBeNull();
+      expect(p.turrets).toEqual([null]);
+      expect(p.specialCooldown).toBe(0);
     }
     expect(s.units).toEqual([]);
   });
@@ -81,44 +82,148 @@ describe("commande spawn", () => {
 });
 
 describe("commandes tourelle", () => {
-  it("achète la tourelle de l'âge courant", () => {
+  const sling = TURRETS.slingTower!;
+
+  it("achète une tourelle de l'âge courant dans le premier emplacement libre", () => {
     const s = createGame();
-    expect(applyCommand(s, 0, { type: "buyTurret" })).toEqual({ ok: true });
-    expect(s.players[0].turret?.turretId).toBe(AGES[0]?.turret);
-    expect(s.players[0].gold).toBe(BALANCE.startingGold - (TURRETS.rockThrower?.cost ?? 0));
+    expect(applyCommand(s, 0, { type: "buyTurret", turretId: "slingTower" })).toEqual({ ok: true });
+    expect(s.players[0].turrets).toEqual([{ turretId: "slingTower", cooldown: 0 }]);
+    expect(s.players[0].gold).toBe(BALANCE.startingGold - sling.cost);
+    expect(takeEvents(s)).toContainEqual({
+      type: "turret",
+      player: 0,
+      slot: 0,
+      turretId: "slingTower",
+    });
   });
 
-  it("n'a qu'un emplacement", () => {
+  it("chaque âge propose trois tourelles", () => {
+    for (const age of AGES) {
+      expect(age.turrets).toHaveLength(3);
+      for (const id of age.turrets) expect(TURRETS[id]?.age).toBe(AGES.indexOf(age));
+    }
+  });
+
+  it("refuse une tourelle inconnue ou d'un autre âge", () => {
+    const s = createGame();
+    s.players[0].gold = 1e6;
+    expect(applyCommand(s, 0, { type: "buyTurret", turretId: "nope" })).toEqual({
+      ok: false,
+      reason: "unknown_turret",
+    });
+    expect(applyCommand(s, 0, { type: "buyTurret", turretId: "trebuchet" })).toEqual({
+      ok: false,
+      reason: "wrong_age",
+    });
+  });
+
+  it("un seul emplacement au départ : refuse une deuxième tourelle", () => {
     const s = createGame();
     s.players[0].gold = 10_000;
-    applyCommand(s, 0, { type: "buyTurret" });
-    expect(applyCommand(s, 0, { type: "buyTurret" })).toEqual({
+    applyCommand(s, 0, { type: "buyTurret", turretId: "slingTower" });
+    expect(applyCommand(s, 0, { type: "buyTurret", turretId: "slingTower" })).toEqual({
       ok: false,
-      reason: "turret_slot_full",
+      reason: "no_free_slot",
+    });
+    expect(applyCommand(s, 0, { type: "buyTurret", turretId: "slingTower", slot: 0 })).toEqual({
+      ok: false,
+      reason: "slot_occupied",
+    });
+    expect(applyCommand(s, 0, { type: "buyTurret", turretId: "slingTower", slot: 1 })).toEqual({
+      ok: false,
+      reason: "invalid_slot",
     });
   });
 
   it("refuse l'achat sans or", () => {
     const s = createGame();
     s.players[0].gold = 5;
-    expect(applyCommand(s, 0, { type: "buyTurret" })).toEqual({
+    expect(applyCommand(s, 0, { type: "buyTurret", turretId: "slingTower" })).toEqual({
       ok: false,
       reason: "not_enough_gold",
     });
   });
 
-  it("revend pour 50 % du prix", () => {
+  it("revend pour 50 % du prix et libère l'emplacement", () => {
     const s = createGame();
-    applyCommand(s, 0, { type: "buyTurret" });
+    applyCommand(s, 0, { type: "buyTurret", turretId: "slingTower" });
     const before = s.players[0].gold;
-    expect(applyCommand(s, 0, { type: "sellTurret" })).toEqual({ ok: true });
-    expect(s.players[0].turret).toBeNull();
-    expect(s.players[0].gold).toBe(before + (TURRETS.rockThrower?.cost ?? 0) * 0.5);
+    expect(applyCommand(s, 0, { type: "sellTurret", slot: 0 })).toEqual({ ok: true });
+    expect(s.players[0].turrets).toEqual([null]);
+    expect(s.players[0].gold).toBe(before + sling.cost * 0.5);
   });
 
-  it("refuse la revente sans tourelle", () => {
+  it("refuse la revente d'un emplacement vide ou inexistant", () => {
     const s = createGame();
-    expect(applyCommand(s, 0, { type: "sellTurret" })).toEqual({ ok: false, reason: "no_turret" });
+    expect(applyCommand(s, 0, { type: "sellTurret", slot: 0 })).toEqual({
+      ok: false,
+      reason: "slot_empty",
+    });
+    expect(applyCommand(s, 0, { type: "sellTurret", slot: 3 })).toEqual({
+      ok: false,
+      reason: "invalid_slot",
+    });
+  });
+});
+
+describe("commande buySlot", () => {
+  it(`ajoute des emplacements aux prix croissants, jusqu'à ${MAX_TURRET_SLOTS}`, () => {
+    const s = createGame();
+    s.players[0].gold = 1e6;
+    let spent = 0;
+    for (let n = 1; n < MAX_TURRET_SLOTS; n++) {
+      expect(nextSlotCost(n)).toBe(BALANCE.turretSlotCosts[n - 1]);
+      expect(applyCommand(s, 0, { type: "buySlot" })).toEqual({ ok: true });
+      spent += BALANCE.turretSlotCosts[n - 1] ?? 0;
+    }
+    expect(s.players[0].turrets).toHaveLength(MAX_TURRET_SLOTS);
+    expect(s.players[0].gold).toBe(1e6 - spent);
+    expect(nextSlotCost(MAX_TURRET_SLOTS)).toBeNull();
+    expect(applyCommand(s, 0, { type: "buySlot" })).toEqual({ ok: false, reason: "max_slots" });
+  });
+
+  it("refuse sans or", () => {
+    const s = createGame();
+    s.players[0].gold = 10;
+    expect(applyCommand(s, 0, { type: "buySlot" })).toEqual({
+      ok: false,
+      reason: "not_enough_gold",
+    });
+    expect(s.players[0].turrets).toHaveLength(1);
+  });
+
+  it("un nouvel emplacement accueille une deuxième tourelle", () => {
+    const s = createGame();
+    s.players[0].gold = 1e6;
+    applyCommand(s, 0, { type: "buyTurret", turretId: "slingTower" });
+    applyCommand(s, 0, { type: "buySlot" });
+    expect(applyCommand(s, 0, { type: "buyTurret", turretId: "boneBallista" })).toEqual({
+      ok: true,
+    });
+    expect(s.players[0].turrets.map((t) => t?.turretId)).toEqual(["slingTower", "boneBallista"]);
+  });
+});
+
+describe("commande special", () => {
+  it("lance l'attaque spéciale de l'âge et démarre la recharge", () => {
+    const s = createGame();
+    const def = SPECIALS[AGES[0]!.special]!;
+    expect(applyCommand(s, 0, { type: "special" })).toEqual({ ok: true });
+    expect(s.players[0].specialCooldown).toBe(def.cooldown);
+    expect(s.specials).toHaveLength(1);
+    expect(takeEvents(s)).toContainEqual(
+      expect.objectContaining({ type: "special", player: 0, specialId: def.id }),
+    );
+    expect(applyCommand(s, 0, { type: "special" })).toEqual({
+      ok: false,
+      reason: "special_cooldown",
+    });
+  });
+
+  it("chaque âge a sa propre attaque spéciale", () => {
+    const ids = AGES.map((a) => a.special);
+    expect(new Set(ids).size).toBe(AGES.length);
+    for (const id of ids) expect(SPECIALS[id]).toBeDefined();
   });
 });
 
@@ -154,14 +259,16 @@ describe("commande evolve", () => {
       reason: "wrong_age",
     });
     expect(applyCommand(s, 0, { type: "spawn", unitId: "swordsman" }).ok).toBe(true);
-    applyCommand(s, 0, { type: "buyTurret" });
-    expect(s.players[0].turret?.turretId).toBe("ballista");
+    expect(applyCommand(s, 0, { type: "buyTurret", turretId: "crossbowTower" }).ok).toBe(true);
+    expect(applyCommand(s, 0, { type: "buyTurret", turretId: "slingTower" }).ok).toBe(false);
   });
 
-  it("refuse au dernier âge", () => {
+  it("traverse les cinq âges puis refuse au dernier", () => {
     const s = createGame();
     s.players[0].xp = 1e9;
-    applyCommand(s, 0, { type: "evolve" });
+    for (let i = 1; i < AGES.length; i++) applyCommand(s, 0, { type: "evolve" });
+    expect(s.players[0].age).toBe(AGES.length - 1);
+    expect(s.players[0].baseHp).toBe(AGES[AGES.length - 1]?.baseMaxHp);
     expect(applyCommand(s, 0, { type: "evolve" })).toEqual({ ok: false, reason: "max_age" });
   });
 });

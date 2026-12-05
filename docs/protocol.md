@@ -19,13 +19,15 @@ create("game") ──► waiting ──(2 joueurs connectés)──► countdown
 
 ## Messages client → serveur
 
-| Type         | Charge utile         | Effet                                                         |
-| ------------ | -------------------- | ------------------------------------------------------------- |
-| `spawn`      | `{ unitId: string }` | Achète une unité de l'âge courant et l'ajoute à la file       |
-| `buyTurret`  | —                    | Achète la tourelle de l'âge courant (emplacement vide requis) |
-| `sellTurret` | —                    | Revend la tourelle (50 %)                                     |
-| `evolve`     | —                    | Passe à l'âge suivant si l'XP suffit                          |
-| `rematch`    | —                    | Demande une revanche (phase `ended` uniquement)               |
+| Type         | Charge utile                           | Effet                                                                        |
+| ------------ | -------------------------------------- | ---------------------------------------------------------------------------- |
+| `spawn`      | `{ unitId: string }`                   | Achète une unité de l'âge courant et l'ajoute à la file                      |
+| `buyTurret`  | `{ turretId: string, slot?: integer }` | Installe une tourelle de l'âge courant (sans `slot` : 1er emplacement libre) |
+| `sellTurret` | `{ slot: integer }`                    | Revend la tourelle de l'emplacement (50 %)                                   |
+| `buySlot`    | —                                      | Achète l'emplacement de tourelle suivant (4 au maximum)                      |
+| `evolve`     | —                                      | Passe à l'âge suivant si l'XP suffit                                         |
+| `special`    | —                                      | Lance l'attaque spéciale de l'âge si elle est rechargée                      |
+| `rematch`    | —                                      | Demande une revanche (phase `ended` uniquement)                              |
 
 Toute commande est revalidée par `applyCommand` (`shared/src/sim/commands.ts`). Limite : 30 messages/s par client.
 
@@ -40,19 +42,23 @@ Toute commande est revalidée par `applyCommand` (`shared/src/sim/commands.ts`).
 
 ### `GameEvent` (effets visuels)
 
-| `type`     | Champs                                                      |
-| ---------- | ----------------------------------------------------------- |
-| `spawn`    | `unitId, owner, x`                                          |
-| `attack`   | `attackerId` (null = tourelle), `owner, fromX, toX, ranged` |
-| `damage`   | `target: "unit" \| "base", targetId, owner, amount, x`      |
-| `death`    | `unitId, owner, killer, x`                                  |
-| `evolve`   | `player, age`                                               |
-| `gameOver` | `winner` (null = nul), `reason`                             |
+| `type`         | Champs                                                                                   |
+| -------------- | ---------------------------------------------------------------------------------------- |
+| `spawn`        | `unitId, owner, x`                                                                       |
+| `attack`       | `attackerId` (null = tourelle), `turretSlot` (null = unité), `owner, fromX, toX, ranged` |
+| `damage`       | `target: "unit" \| "base", targetId, owner, amount, x`                                   |
+| `death`        | `unitId, owner, killer, x`                                                               |
+| `evolve`       | `player, age`                                                                            |
+| `special`      | `player, specialId, fromX, toX` : attaque spéciale lancée (zone touchée)                 |
+| `specialPulse` | `player, specialId, fromX, toX` : une vague tombe                                        |
+| `turret`       | `player, slot, turretId` (null = revendue)                                               |
+| `gameOver`     | `winner` (null = nul), `reason`                                                          |
 
 ### Codes de refus
 
-`not_playing`, `invalid_command`, `unknown_unit`, `wrong_age`, `not_enough_gold`, `queue_full`,
-`turret_slot_full`, `no_turret`, `max_age`, `not_enough_xp`.
+`not_playing`, `invalid_command`, `unknown_unit`, `unknown_turret`, `wrong_age`, `not_enough_gold`,
+`queue_full`, `invalid_slot`, `slot_occupied`, `no_free_slot`, `slot_empty`, `max_slots`, `max_age`,
+`not_enough_xp`, `special_cooldown`.
 
 ## État synchronisé (schéma Colyseus)
 
@@ -74,13 +80,14 @@ GameState
 │   ├─ gold, xp: uint32 (arrondis à l'entier inférieur)
 │   ├─ age: uint8 ; baseHp: float32
 │   ├─ queue: QueueItem[]       { unitId: string, remaining: float32 }
-│   └─ turretId: string         "" = emplacement vide
+│   ├─ turrets: TurretSlot[]    { turretId: string } ("" = vide), 1 à 4 emplacements
+│   └─ specialCooldown: float32 secondes avant de pouvoir relancer l'attaque spéciale
 └─ units: Map<string(id), Unit>
     └─ id: uint32, owner: uint8, unitId: string, x: float32, hp: float32, action: "walk" | "idle" | "attack"
 ```
 
 Les valeurs dérivables des données (PV max, coûts, noms, seuils d'XP) ne sont **pas** synchronisées :
-le client les lit dans `@aow/shared` (`UNITS`, `AGES`, `TURRETS`, `BALANCE`).
+le client les lit dans `@aow/shared` (`UNITS`, `AGES`, `TURRETS`, `SPECIALS`, `BALANCE`).
 
 ## Déconnexion et reconnexion
 

@@ -9,7 +9,8 @@ function createPlayer(): PlayerState {
     age: 0,
     baseHp: getAgeDef(0).baseMaxHp,
     queue: [],
-    turret: null,
+    turrets: [null],
+    specialCooldown: 0,
   };
 }
 
@@ -23,6 +24,7 @@ export function createGame(): GameState {
     endReason: null,
     players: [createPlayer(), createPlayer()],
     units: [],
+    specials: [],
     nextId: 1,
     events: [],
   };

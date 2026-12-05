@@ -12,7 +12,7 @@ export interface HudActions {
   evolve(): void;
 }
 
-const ROLE_LABEL = { melee: "Mêlée", ranged: "Distance", heavy: "Lourde" } as const;
+const ROLE_LABEL = { melee: "Mêlée", ranged: "Distance", heavy: "Lourde", elite: "Élite" } as const;
 const PANEL_Y = 480;
 const TOP_H = 56;
 const BAR_W = 300;
@@ -133,7 +133,7 @@ export class Hud {
     });
     scene.add.rectangle(24, PANEL_Y + 130, 264, 14, 0x000000, 0.6).setOrigin(0, 0.5);
     this.xpFill = scene.add.rectangle(26, PANEL_Y + 130, 0, 10, UI_COLORS.xp).setOrigin(0, 0.5);
-    scene.add.text(24, PANEL_Y + 150, `+${BALANCE.passiveGoldPerSecond} or/s · kills = or + XP`, {
+    scene.add.text(24, PANEL_Y + 150, "Or passif selon l'âge · kills = or + XP", {
       fontFamily: FONT,
       fontSize: "13px",
       color: TEXT.dim,
@@ -216,13 +216,14 @@ export class Hud {
       button.setEnabled(me.gold >= def.cost && me.queue.length < QUEUE_SLOTS);
     });
 
-    if (me.turretId) {
-      const owned = getTurretDef(me.turretId);
+    const firstTurret = me.turrets[0]?.turretId ?? "";
+    if (firstTurret) {
+      const owned = getTurretDef(firstTurret);
       const refund = Math.floor((owned?.cost ?? 0) * BALANCE.turretSellRatio);
       this.turretButton.setLabel(owned?.name ?? "Tourelle").setSub(`Vendre +${refund} or`);
       this.turretButton.setEnabled(true);
     } else {
-      const def = getTurretDef(age.turret);
+      const def = getTurretDef(age.turrets[0]);
       this.turretButton.setLabel(def?.name ?? "Tourelle").setSub(`Acheter ${def?.cost ?? 0} or`);
       this.turretButton.setEnabled(me.gold >= (def?.cost ?? 0));
     }

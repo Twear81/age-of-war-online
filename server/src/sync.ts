@@ -1,5 +1,11 @@
 import type { GameState } from "@aow/shared";
-import { type GameStateSchema, type PlayerSchema, QueueItemSchema, UnitSchema } from "./schema";
+import {
+  type GameStateSchema,
+  type PlayerSchema,
+  QueueItemSchema,
+  TurretSlotSchema,
+  UnitSchema,
+} from "./schema";
 
 /** Recopie l'état de simulation dans le schéma Colyseus (seuls les champs modifiés partent sur le réseau). */
 export function syncState(sim: GameState, state: GameStateSchema): void {
@@ -12,7 +18,17 @@ export function syncState(sim: GameState, state: GameStateSchema): void {
     ps.xp = Math.floor(p.xp);
     ps.age = p.age;
     ps.baseHp = p.baseHp;
-    ps.turretId = p.turret?.turretId ?? "";
+    ps.specialCooldown = p.specialCooldown;
+
+    while (ps.turrets.length > p.turrets.length) ps.turrets.pop();
+    p.turrets.forEach((turret, i) => {
+      let ts = ps.turrets[i];
+      if (!ts) {
+        ts = new TurretSlotSchema();
+        ps.turrets.push(ts);
+      }
+      ts.turretId = turret?.turretId ?? "";
+    });
 
     while (ps.queue.length > p.queue.length) ps.queue.pop();
     p.queue.forEach((item, i) => {

@@ -8,7 +8,7 @@
  * Joueur 0 (« Attaquant ») : produit en continu un mélange d'unités, évolue dès que possible.
  * Joueur 1 (« Défenseur ») : produit une unité de mêlée de temps en temps.
  * En cours de partie, le défenseur subit une coupure réseau puis se reconnecte (pause vérifiée).
- * Le serveur tourne avec SIM_SPEED=6 (6 pas de simulation par tick) pour que la partie dure ~1 min.
+ * Le serveur tourne avec SIM_SPEED=10 (10 pas de simulation par tick) pour que la partie reste courte.
  */
 import { type ChildProcess, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -20,7 +20,7 @@ const PORT = Number(process.env.E2E_PORT ?? 2570);
 const URL = `http://127.0.0.1:${PORT}`;
 const MATCH_TIMEOUT_MS = 3 * 60_000;
 /** Accélération de la simulation côté serveur (SIM_SPEED) pour garder l'e2e court. */
-const SIM_SPEED = Number(process.env.E2E_SIM_SPEED ?? 6);
+const SIM_SPEED = Number(process.env.E2E_SIM_SPEED ?? 10);
 const useDist = process.argv.includes("--dist");
 const root = resolve(import.meta.dirname, "..");
 
@@ -33,7 +33,8 @@ interface PlayerView {
   age: number;
   baseHp: number;
   queue: { length: number };
-  turretId: string;
+  turrets: { turretId: string }[];
+  specialCooldown: number;
 }
 interface StateView {
   code: string;
@@ -184,7 +185,10 @@ async function main(): Promise<void> {
         host.send("spawn", { unitId });
         patternIndex++;
       }
-      if (!me.turretId && me.gold >= 400) host.send("buyTurret");
+      const turretId = age?.turrets[0];
+      const freeSlot = me.turrets.findIndex((t) => t.turretId === "");
+      if (turretId && freeSlot >= 0 && me.gold >= 400) host.send("buyTurret", { turretId });
+      if (me.specialCooldown === 0 && state.units.size > 4) host.send("special");
 
       // Défenseur : une unité de mêlée toutes les 6 s (temps de jeu)
       const foeAge = AGES[foe.age];

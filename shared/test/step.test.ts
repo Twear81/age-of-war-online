@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BALANCE, UNITS } from "../src/data";
+import { AGES, BALANCE, SPECIALS, UNITS } from "../src/data";
 import {
   applyCommand,
   baseX,
@@ -99,8 +99,8 @@ describe("déplacement", () => {
   it("s'arrêtent derrière l'allié de devant avec un espacement minimal", () => {
     const s = createGame();
     s.players[1].baseHp = 1e9;
-    const front = placeUnit(s, 0, "dinoRider", 1000); // atteint la base adverse et s'y arrête
-    const back = placeUnit(s, 0, "clubman", 900);
+    const front = placeUnit(s, 0, "dinoRider", baseX(1) - 300); // atteint la base adverse et s'y arrête
+    const back = placeUnit(s, 0, "clubman", baseX(1) - 400);
     run(s, 10);
     expect(front.action).toBe("attack");
     const gap = edgeDistance(front.x, dino.size, back.x, clubman.size);
@@ -121,7 +121,7 @@ describe("déplacement", () => {
 
   it("s'arrêtent devant la base adverse et l'attaquent", () => {
     const s = createGame();
-    const a = placeUnit(s, 0, "clubman", 1000);
+    const a = placeUnit(s, 0, "clubman", baseX(1) - 300);
     run(s, 10);
     const dist = edgeDistance(a.x, clubman.size, baseX(1), BALANCE.baseWidth);
     expect(dist).toBeLessThanOrEqual(clubman.range);
@@ -215,7 +215,7 @@ describe("combat", () => {
 describe("tourelle", () => {
   it("tire sur l'ennemi le plus proche à portée", () => {
     const s = createGame();
-    applyCommand(s, 0, { type: "buyTurret" });
+    applyCommand(s, 0, { type: "buyTurret", turretId: "slingTower" });
     const near = placeUnit(s, 1, "dinoRider", baseX(0) + 150);
     const far = placeUnit(s, 1, "dinoRider", baseX(0) + 200);
     near.cooldown = far.cooldown = 1e6;
@@ -229,7 +229,7 @@ describe("tourelle", () => {
 
   it("ne tire pas hors de portée et respecte sa cadence", () => {
     const s = createGame();
-    applyCommand(s, 0, { type: "buyTurret" });
+    applyCommand(s, 0, { type: "buyTurret", turretId: "slingTower" });
     const target = placeUnit(s, 1, "dinoRider", baseX(0) + 600);
     target.cooldown = 1e6;
     s.units[0]!.hp = 1e6;
@@ -247,12 +247,108 @@ describe("tourelle", () => {
 
   it("tuer avec la tourelle rapporte or et XP", () => {
     const s = createGame();
-    applyCommand(s, 0, { type: "buyTurret" });
+    applyCommand(s, 0, { type: "buyTurret", turretId: "slingTower" });
     const goldAfterBuy = s.players[0].gold;
     placeUnit(s, 1, "clubman", baseX(0) + 120, 5);
     step(s, DT);
     expect(s.units).toHaveLength(0);
     expect(s.players[0].gold).toBeCloseTo(goldAfterBuy + passiveGold(DT) + clubman.goldReward, 5);
+  });
+});
+
+describe("emplacements de tourelle", () => {
+  it("chaque tourelle installée tire indépendamment", () => {
+    const s = createGame();
+    s.players[0].gold = 1e6;
+    applyCommand(s, 0, { type: "buySlot" });
+    applyCommand(s, 0, { type: "buyTurret", turretId: "slingTower" });
+    applyCommand(s, 0, { type: "buyTurret", turretId: "rockCatapult" });
+    const target = placeUnit(s, 1, "dinoRider", baseX(0) + 150, 1e6);
+    target.cooldown = 1e6;
+    takeEvents(s);
+    step(s, DT);
+    expect(target.hp).toBe(1e6 - 10 - 24);
+    const slots = takeEvents(s)
+      .filter((e) => e.type === "attack" && e.attackerId === null)
+      .map((e) => (e.type === "attack" ? e.turretSlot : -1));
+    expect(slots).toEqual([0, 1]);
+  });
+});
+
+describe("attaque spéciale", () => {
+  const def = SPECIALS.meteorShower!;
+
+  it("frappe tous les ennemis de la zone à chaque vague, ni les alliés, ni hors zone, ni la base", () => {
+    const s = createGame();
+    const inZone = placeUnit(s, 1, "dinoRider", baseX(0) + 400, 1e6);
+    const edge = placeUnit(s, 1, "dinoRider", baseX(0) + def.reach - 1, 1e6);
+    const outside = placeUnit(s, 1, "dinoRider", baseX(0) + def.reach + 300, 1e6); // marche ~135 px pendant le test
+    const ally = placeUnit(s, 0, "dinoRider", baseX(0) + 200, 1e6);
+    for (const u of s.units) u.cooldown = 1e6;
+    applyCommand(s, 0, { type: "special" });
+    run(s, def.pulseInterval * def.pulses + 0.2);
+    expect(inZone.hp).toBe(1e6 - def.damagePerPulse * def.pulses);
+    expect(edge.hp).toBeLessThan(1e6);
+    expect(outside.hp).toBe(1e6);
+    expect(ally.hp).toBe(1e6);
+    expect(s.players[1].baseHp).toBe(AGES[0]!.baseMaxHp);
+    expect(s.specials).toHaveLength(0);
+  });
+
+  it("les vagues tombent à intervalle régulier et émettent un événement chacune", () => {
+    const s = createGame();
+    applyCommand(s, 0, { type: "special" });
+    takeEvents(s);
+    run(s, def.pulseInterval - DT);
+    expect(takeEvents(s).filter((e) => e.type === "specialPulse")).toHaveLength(0);
+    run(s, def.pulseInterval * (def.pulses - 1) + DT);
+    expect(takeEvents(s).filter((e) => e.type === "specialPulse")).toHaveLength(def.pulses);
+  });
+
+  it("les kills de l'attaque spéciale rapportent or et XP", () => {
+    const s = createGame();
+    placeUnit(s, 1, "clubman", baseX(0) + 300, 1);
+    const gold = s.players[0].gold;
+    applyCommand(s, 0, { type: "special" });
+    run(s, def.pulseInterval);
+    expect(s.units).toHaveLength(0);
+    expect(s.players[0].gold).toBeGreaterThanOrEqual(gold + clubman.goldReward);
+  });
+
+  it("la recharge diminue avec le temps de jeu", () => {
+    const s = createGame();
+    applyCommand(s, 0, { type: "special" });
+    run(s, 10);
+    expect(s.players[0].specialCooldown).toBeCloseTo(def.cooldown - 10, 5);
+    run(s, def.cooldown);
+    expect(s.players[0].specialCooldown).toBe(0);
+    expect(applyCommand(s, 0, { type: "special" }).ok).toBe(true);
+  });
+});
+
+describe("âges", () => {
+  it("le revenu passif dépend de l'âge", () => {
+    const s = createGame();
+    s.players[0].age = 3;
+    run(s, 10);
+    expect(s.players[0].gold).toBeCloseTo(BALANCE.startingGold + passiveGold(10, 3), 5);
+    expect(s.players[1].gold).toBeCloseTo(BALANCE.startingGold + passiveGold(10, 0), 5);
+  });
+
+  it("le dernier âge propose une unité d'élite (touche 4)", () => {
+    const last = AGES[AGES.length - 1]!;
+    expect(last.units).toHaveLength(4);
+    expect(UNITS[last.units[3]!]?.role).toBe("elite");
+    for (const age of AGES.slice(0, -1)) expect(age.units).toHaveLength(3);
+  });
+
+  it("chaque âge est nettement plus fort que le précédent", () => {
+    for (let a = 1; a < AGES.length; a++) {
+      const prev = UNITS[AGES[a - 1]!.units[0]!]!;
+      const cur = UNITS[AGES[a]!.units[0]!]!;
+      expect(cur.hp * cur.damage).toBeGreaterThan(prev.hp * prev.damage * 5);
+      expect(AGES[a]!.baseMaxHp).toBeGreaterThan(AGES[a - 1]!.baseMaxHp);
+    }
   });
 });
 
@@ -315,16 +411,10 @@ describe("déterminisme et partie complète", () => {
 
   function simulateMatch(): GameState {
     const s = createGame();
-    for (let i = 0; i < 20 * 60 * 15 && s.phase === "playing"; i++) {
-      const age0 =
-        s.players[0].age === 0
-          ? ["dinoRider", "slinger", "clubman"]
-          : ["elephant", "archer", "swordsman"];
-      playBot(s, 0, age0);
-      if (i % 40 === 0) {
-        const age1 = s.players[1].age === 0 ? ["clubman"] : ["swordsman"];
-        playBot(s, 1, age1);
-      }
+    for (let i = 0; i < 20 * 60 * 25 && s.phase === "playing"; i++) {
+      applyCommand(s, 0, { type: "special" });
+      playBot(s, 0, [...(AGES[s.players[0].age]?.units ?? [])].reverse());
+      if (i % 40 === 0) playBot(s, 1, [AGES[s.players[1].age]?.units[0] ?? "clubman"]);
       step(s, DT);
       takeEvents(s);
     }

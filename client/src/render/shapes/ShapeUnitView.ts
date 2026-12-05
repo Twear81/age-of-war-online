@@ -41,7 +41,8 @@ export class ShapeUnitView implements UnitView {
         h = w * 1.5;
         body = scene.add.triangle(0, -h / 2, 0, h, w / 2, 0, w, h, this.bodyColor);
         break;
-      case "heavy": {
+      case "heavy":
+      case "elite": {
         h = w * 0.9;
         const rect = scene.add.rectangle(0, -h / 2, w, h, this.bodyColor);
         rect.setRounded(6);
