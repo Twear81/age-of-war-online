@@ -3,13 +3,15 @@
 ## Vue d'ensemble
 
 ```
-┌──────────── client (Phaser 4 + Vite) ────────────┐        ┌──────────── server (Node + Colyseus 0.18) ────────────┐
-│ MenuScene ── create/joinById ──────────────────────────────► GameRoom (salon "game", code court, privé)            │
-│ GameScene                                         │  WS    │   messages: spawn/buyTurret/sellTurret/evolve/rematch │
-│  ├─ Hud / Button ── room.send(commande) ──────────────────►│     └─ parseCommand → applyCommand(sim) ──┐          │
-│  ├─ InterpolationBuffer ◄── patchs d'état (50 ms) ◄────────┤   setFixedTimestep 20 Hz: step(sim, dt) ◄─┤          │
-│  ├─ ViewFactory (render/) ◄─ broadcast "events" ◄──────────┤     syncState(sim → schéma), takeEvents ──┘          │
-│  └─ Overlay / Toast                               │        │   express: client statique + /healthz (même port)    │
+┌──────── client (Preact + Phaser 4 + Vite) ───────┐        ┌──────────── server (Node + Colyseus 0.18) ────────────┐
+│ ui/ (Preact, DOM)                                 │        │ GameRoom (salon "game", code court, privé)            │
+│  ├─ MenuScreen ── create/joinById ─────────────────────────►  messages: spawn/buyTurret/sellTurret/buySlot/       │
+│  ├─ Hud / ActionBar ── session.send(commande) ─────────────►            evolve/special/rematch                    │
+│  └─ Overlays, Minimap, AudioControls              │  WS    │     └─ parseCommand → applyCommand(sim) ──┐          │
+│ app/ MatchSession (signals) ◄── patchs d'état ◄────────────┤   setFixedTimestep 20 Hz: step(sim, dt) ◄─┤          │
+│ game/ BattleScene (Phaser) ◄── broadcast "events" ◄────────┤     syncState(sim → schéma), takeEvents ──┘          │
+│  ├─ InterpolationBuffer, caméra                   │        │   express: client statique + /healthz (même port)    │
+│  └─ ViewFactory (render/) + AudioManager          │        │                                                       │
 └───────────────────────────────────────────────────┘        └───────────────────────────────────────────────────────┘
                          ▲                                                        ▲
                          └──────────── @aow/shared (données + simulation pure) ───┘
@@ -17,11 +19,11 @@
 
 ## Packages
 
-| Package                  | Contenu                                                   | Dépendances runtime                       |
-| ------------------------ | --------------------------------------------------------- | ----------------------------------------- |
-| `shared` (`@aow/shared`) | `src/data` (équilibrage), `src/sim` (simulation)          | aucune                                    |
-| `server` (`@aow/server`) | salon Colyseus, schéma, synchronisation, validation, HTTP | `colyseus`, `@colyseus/schema`, `express` |
-| `client` (`@aow/client`) | scènes Phaser, HUD, rendu, réseau, interpolation          | `phaser`, `@colyseus/sdk`                 |
+| Package                  | Contenu                                                   | Dépendances runtime                                    |
+| ------------------------ | --------------------------------------------------------- | ------------------------------------------------------ |
+| `shared` (`@aow/shared`) | `src/data` (équilibrage), `src/sim` (simulation)          | aucune                                                 |
+| `server` (`@aow/server`) | salon Colyseus, schéma, synchronisation, validation, HTTP | `colyseus`, `@colyseus/schema`, `express`              |
+| `client` (`@aow/client`) | interface Preact, champ de bataille Phaser, réseau, audio | `preact`, `@preact/signals`, `phaser`, `@colyseus/sdk` |
 
 `@aow/shared` est consommé depuis ses sources TypeScript (voir ADR-0004).
 
@@ -55,12 +57,39 @@ Boucle : `setFixedTimestep(ctx => update(ctx.dt), 20)`. En phase `playing`, et s
 
 ## Client (`client/src`)
 
-| Dossier   | Rôle                                                                                                |
-| --------- | --------------------------------------------------------------------------------------------------- |
-| `scenes/` | `MenuScene` (pseudo, créer, rejoindre, reprise après rechargement) et `GameScene` (partie)          |
-| `net/`    | connexion Colyseus, jeton de reconnexion, types de l'état distant, `InterpolationBuffer`            |
-| `render/` | **couche de rendu isolée** : contrats (`types.ts`), mise en page, palette, implémentation `shapes/` |
-| `ui/`     | `Hud`, `Button`, `Overlay`, `Toast`                                                                 |
+Interface en **Preact** (DOM), champ de bataille en **Phaser** (voir [ADR-0005](decisions/0005-ui-preact-phaser-terrain.md)).
+
+| Dossier   | Rôle                                                                                                                                   |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/`    | état applicatif : `MatchSession` (salon, état distant, événements, toasts), `store` (écran, menu, caméra), réglages audio              |
+| `ui/`     | composants Preact : `Stage` (scène 16:9 + mise à l'échelle), `menu/`, `match/` (HUD, barre d'actions, mini-carte, calques), raccourcis |
+| `game/`   | `BattleScene` (Phaser : synchronisation des vues, effets, sons), `camera.ts` (calculs purs), `createBattle`                            |
+| `render/` | **couche de rendu isolée** : contrats (`types.ts`), mise en page, palette, implémentation `views/`                                     |
+| `assets/` | découverte des assets par convention (`files/`, voir [assets.md](assets.md))                                                           |
+| `audio/`  | `AudioManager` : musique en boucle, bruitages limités, volumes liés aux réglages                                                       |
+| `net/`    | connexion Colyseus, jeton de reconnexion, types de l'état distant, `InterpolationBuffer`                                               |
+
+### Écran de partie
+
+```
+┌ Ressources ─────────┐┌ Production ────┐            ┌ Unités ┐┌Tourelles┐┌ Vendre ┐┌ Emplac.┐┌ Évoluer┐
+│ or, XP, âge, bases  ││ file de 5      │            └────────┘└─────────┘└────────┘└────────┘└────────┘
+└─────────────────────┘└────────────────┘                (sous-menus au même endroit, avec « Retour »)
+◄ zone de défilement                     champ de bataille (Phaser)                 zone de défilement ►
+┌ Attaque spéciale ┐   ┌──────────────── mini-carte (clic = caméra) ────────────────┐   Abandonner / audio
+```
+
+### Caméra
+
+Le monde (2400 px) est plus large que la vue (1280 px). La caméra défile :
+
+- **souris près d'un bord** (zone de 70 px, vitesse croissante jusqu'au bord) — sauf au-dessus de l'interface ;
+- **clavier** `←` `→` (ou `A` `D`) ;
+- **mini-carte** : clic ou glisser, la caméra rejoint la cible en douceur.
+
+Les calculs sont des fonctions pures (`game/camera.ts`, testées). Preact publie l'entrée dans des signals
+(`cameraInput`), Phaser applique le pas à chaque image et republie la position (`cameraScroll`) pour la mini-carte.
+En début de partie, la caméra est placée sur la base du joueur.
 
 ### Interpolation
 
@@ -71,22 +100,34 @@ encadrent cet instant (pas d'extrapolation). Les patchs arrivant toutes les 50 m
 
 ### Couche de rendu remplaçable
 
-`GameScene` ne connaît que `ViewFactory` / `UnitView` / `BaseView` / `EffectsView` (`render/types.ts`).
-Pour passer aux sprites : créer `render/sprites/` qui implémente ces interfaces, puis changer la constante
-`VIEWS` dans `GameScene.ts`. Aucun changement de logique, de réseau ni de HUD n'est nécessaire.
+`BattleScene` ne connaît que `ViewFactory` / `UnitView` / `BaseView` / `EffectsView` / `SceneryView`
+(`render/types.ts`). L'implémentation `render/views/` utilise une image si l'asset existe (sprite, planche
+Aseprite animée, décor, base, tourelle, projectile), sinon des formes géométriques. Ajouter des sprites ne
+demande donc **aucun code** : voir [assets.md](assets.md).
 
 ### Entrées
 
-Chaque action a un bouton (`ui/Button.ts`, clic ou toucher) et un raccourci clavier qui appelle la même fonction :
-`1` `2` `3` (unités de l'âge courant), `T` (acheter la tourelle, ou la revendre si l'emplacement est occupé), `E` (évoluer).
+Chaque action a un bouton (vrai `<button>`) et un raccourci clavier qui appellent la même fonction
+(`ui/match/actions.ts`). Les raccourcis lisent `KeyboardEvent.code` (touches physiques, fonctionne en AZERTY) :
+`U` `T` `V` ouvrent les sous-menus Unités / Tourelles / Vendre, `1`–`4` agissent dans le sous-menu ouvert
+(unités par défaut), `P` achète un emplacement, `E` fait évoluer, `Espace` lance l'attaque spéciale, `Échap` revient.
 Les boutons « indisponibles » restent cliquables : le serveur répond par un refus explicite affiché en toast.
 
 ## Test de bout en bout (`scripts/e2e.ts`)
 
-`npm run e2e` lance le vrai serveur dans un processus séparé (`SIM_SPEED=6` pour une partie d'environ 30 s réelles),
+`npm run e2e` lance le vrai serveur dans un processus séparé (`SIM_SPEED=10` : une partie complète en ~20 s réelles),
 connecte deux clients `@colyseus/sdk`, et vérifie : salon par code, compte à rebours, refus de commande,
 pause + reconnexion après une coupure, victoire par destruction de base, refus après la fin, revanche.
 `npm run e2e -- --dist` fait de même avec le serveur de production (`server/dist`).
+
+## Test de rendu navigateur (`scripts/browser-e2e.ts`)
+
+`npm run build && npm run e2e:browser` lance le serveur de production et pilote **deux onglets Chromium**
+(Playwright, headless) : création d'un salon, connexion par code, compte à rebours, canevas réellement rendu
+(analyse des couleurs d'une capture), barre d'actions en haut à droite, défilement par les bords (et absence de
+défilement au-dessus de l'interface), production au bouton et au clavier, tourelle, attaque spéciale, mini-carte,
+abandon → écran de victoire. Toute erreur JavaScript fait échouer le test. Captures : `test-results/browser/`.
+Premier lancement : `npx playwright install chromium` (ou `--with-deps` sur une machine vierge).
 
 ## Build et exécution
 

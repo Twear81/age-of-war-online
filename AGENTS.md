@@ -2,20 +2,22 @@
 
 Jeu de stratégie 2D 1v1 en ligne (navigateur, PC) inspiré d'Age of War : deux bases sur une ligne,
 on produit des unités, on évolue d'âge, on détruit la base adverse.
-Monorepo TypeScript : simulation pure partagée (`shared`), serveur autoritaire Colyseus (`server`), client Phaser 4 (`client`).
+Monorepo TypeScript : simulation pure partagée (`shared`), serveur autoritaire Colyseus (`server`),
+client Preact (interface) + Phaser 4 (champ de bataille) (`client`).
 
 ## Commandes
 
-| Commande            | Rôle                                                                            |
-| ------------------- | ------------------------------------------------------------------------------- |
-| `npm install`       | Installe tout le monorepo (npm workspaces)                                      |
-| `npm run dev`       | Serveur (tsx watch, :2567) + client (Vite, :5173) en parallèle, hot reload      |
-| `npm test`          | Tests unitaires et d'intégration (Vitest)                                       |
-| `npm run lint`      | Biome (lint + format, lecture seule) ; `npm run format` corrige                 |
-| `npm run typecheck` | `tsc --noEmit` dans chaque package + `scripts/`                                 |
-| `npm run build`     | Build Vite du client puis bundle esbuild du serveur                             |
-| `npm start`         | Lance le serveur de production (sert le client + WebSocket sur un seul port)    |
-| `npm run e2e`       | Bot de bout en bout : lance un serveur, deux clients jouent jusqu'à la victoire |
+| Commande              | Rôle                                                                                             |
+| --------------------- | ------------------------------------------------------------------------------------------------ |
+| `npm install`         | Installe tout le monorepo (npm workspaces)                                                       |
+| `npm run dev`         | Serveur (tsx watch, :2567) + client (Vite, :5173) en parallèle, hot reload                       |
+| `npm test`            | Tests unitaires et d'intégration (Vitest)                                                        |
+| `npm run lint`        | Biome (lint + format, lecture seule) ; `npm run format` corrige                                  |
+| `npm run typecheck`   | `tsc --noEmit` dans chaque package + `scripts/`                                                  |
+| `npm run build`       | Build Vite du client puis bundle esbuild du serveur                                              |
+| `npm start`           | Lance le serveur de production (sert le client + WebSocket sur un seul port)                     |
+| `npm run e2e`         | Bot de bout en bout : lance un serveur, deux clients jouent jusqu'à la victoire                  |
+| `npm run e2e:browser` | Après `build` : deux onglets Chromium (Playwright) jouent, captures dans `test-results/browser/` |
 
 ## Invariants d'architecture (non négociables)
 
@@ -25,7 +27,8 @@ Monorepo TypeScript : simulation pure partagée (`shared`), serveur autoritaire 
 4. **Le client n'envoie que des commandes** (`spawn`, `buyTurret`, `sellTurret`, `evolve`, `rematch`). Tout est revalidé côté serveur.
 5. **Toutes les valeurs d'équilibrage sont dans `shared/src/data`** — jamais de nombre magique de gameplay ailleurs.
 6. **`shared` n'importe ni Colyseus, ni Phaser, ni Node** (aucune dépendance réseau/rendu).
-7. **Le rendu est isolé** : une vue par type d'entité dans `client/src/render/`, remplaçable par des sprites sans toucher la logique.
+7. **Le rendu est isolé** : une vue par type d'entité dans `client/src/render/` ; les assets se déposent par convention
+   (`docs/assets.md`), sans toucher la logique.
 
 Détails : [docs/architecture.md](docs/architecture.md).
 
@@ -42,7 +45,7 @@ Détails : [docs/architecture.md](docs/architecture.md).
 
 - [ ] `npm run lint`, `npm run typecheck`, `npm test` passent ; `npm run build` réussit.
 - [ ] Toute nouvelle règle de jeu est couverte par un test dans `shared/test/`.
-- [ ] Changement réseau/serveur : `npm run e2e` passe.
+- [ ] Changement réseau/serveur : `npm run e2e` passe. Changement client visible : `npm run e2e:browser` passe.
 - [ ] **Règle permanente : toute modification des règles, du protocole ou du déploiement met à jour
       le doc correspondant (`docs/game-design.md`, `docs/protocol.md`, `docs/deployment.md`) dans le même commit.**
 - [ ] Choix d'architecture structurant : nouvel ADR dans `docs/decisions/`.
@@ -54,5 +57,7 @@ Détails : [docs/architecture.md](docs/architecture.md).
 - [docs/architecture.md](docs/architecture.md) — packages, flux de données, boucle de tick, rendu
 - [docs/protocol.md](docs/protocol.md) — messages client ↔ serveur, schéma d'état, codes d'erreur
 - [docs/deployment.md](docs/deployment.md) — Docker, Caddy, Authelia, variables d'environnement
+- [docs/assets.md](docs/assets.md) — conventions des sprites, sons, musique ; droits
+- [docs/reference-analysis.md](docs/reference-analysis.md) — analyse du genre (âges, gameplay, UI) et écarts assumés
 - [docs/decisions/](docs/decisions/) — ADR (contexte, décision, conséquences)
 - Règles locales : [shared/AGENTS.md](shared/AGENTS.md), [server/AGENTS.md](server/AGENTS.md), [client/AGENTS.md](client/AGENTS.md)
