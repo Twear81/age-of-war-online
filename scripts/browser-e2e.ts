@@ -158,7 +158,7 @@ async function main(): Promise<void> {
       );
     }
     assert((await cameraScroll(host)) < 200, "caméra de l'hôte sur sa base (à gauche)");
-    assert((await cameraScroll(guest)) > 800, "caméra de l'invité sur sa base (à droite)");
+    assert((await cameraScroll(guest)) > 300, "caméra de l'invité sur sa base (à droite)");
 
     // --- Défilement par les bords (souris sur le champ de bataille, hors interface)
     const before = await cameraScroll(host);
@@ -166,7 +166,7 @@ async function main(): Promise<void> {
     await sleep(900);
     const afterRight = await cameraScroll(host);
     assert(
-      afterRight > before + 300,
+      afterRight > before + 250,
       `souris au bord droit → caméra à droite (${before} → ${afterRight})`,
     );
     await host.mouse.move(VIEWPORT.width / 2, 420);
@@ -178,7 +178,7 @@ async function main(): Promise<void> {
     await sleep(900);
     const afterLeft = await cameraScroll(host);
     assert(
-      afterLeft < stopped - 300,
+      afterLeft < stopped - 250,
       `souris au bord gauche → caméra à gauche (${stopped} → ${afterLeft})`,
     );
     // Le bord droit est couvert par l'interface en haut : pas de défilement sous les boutons.
@@ -264,10 +264,10 @@ async function main(): Promise<void> {
     await sleep(2_500);
     const minimap = await host.getByTestId("minimap").boundingBox();
     if (minimap)
-      await host.mouse.click(minimap.x + minimap.width * 0.6, minimap.y + minimap.height / 2);
+      await host.mouse.click(minimap.x + minimap.width * 0.75, minimap.y + minimap.height / 2);
     await sleep(800);
     assert(
-      (await cameraScroll(host)) > 600,
+      (await cameraScroll(host)) > 250,
       "clic sur la mini-carte → caméra centrée sur ce point",
     );
     await host.screenshot({ path: resolve(shots, "05-battle-host.png") });

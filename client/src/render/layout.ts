@@ -6,7 +6,7 @@ export const VIEW_HEIGHT = 720;
 
 /**
  * Le monde affiché fait la largeur du terrain de simulation : 1 unité de monde = 1 px.
- * Avec 2400 px de terrain pour 1280 px d'écran, la caméra défile.
+ * Avec 1700 px de terrain pour 1280 px d'écran, la caméra défile un peu.
  */
 export const WORLD_WIDTH = BALANCE.fieldWidth;
 

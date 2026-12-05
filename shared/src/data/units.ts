@@ -16,13 +16,19 @@ type Row = [
   size: number,
 ];
 
+/**
+ * Multiplicateurs appliqués au catalogue ci-dessous : des unités plus solides et plus chères
+ * (moins nombreuses, chaque achat compte davantage face aux tourelles et à la base).
+ */
+const UNIT_STRENGTH = 1.6;
+const UNIT_COST = 1.5;
 /** Récompense en or pour le tueur, en proportion du coût de l'unité. */
 const GOLD_REWARD_RATIO = 1.3;
 /** Au-delà de cette portée, l'attaque est rendue comme un tir (projectile). */
 const PROJECTILE_MIN_RANGE = 40;
 
 /**
- * Catalogue des unités, une ligne par unité :
+ * Catalogue des unités, une ligne par unité (coût, PV et dégâts avant multiplicateurs) :
  * id, nom, rôle, âge, coût, PV, dégâts, portée, recharge, vitesse, production, XP, taille.
  */
 const ROWS: readonly Row[] = [
@@ -64,19 +70,20 @@ function toDef([
   xpReward,
   size,
 ]: Row): UnitDef {
+  const price = Math.round(cost * UNIT_COST);
   return {
     id,
     name,
     role,
     age,
-    cost,
-    hp,
-    damage,
+    cost: price,
+    hp: Math.round(hp * UNIT_STRENGTH),
+    damage: Math.round(damage * UNIT_STRENGTH),
     range,
     attackCooldown,
     speed,
     buildTime,
-    goldReward: Math.round(cost * GOLD_REWARD_RATIO),
+    goldReward: Math.round(price * GOLD_REWARD_RATIO),
     xpReward,
     size,
     projectile: range >= PROJECTILE_MIN_RANGE,
