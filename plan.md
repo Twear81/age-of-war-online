@@ -14,7 +14,7 @@ Branche : `feat/retours-playtest`. Une case cochée = fait, testé et poussé.
 ## Caméra et carte
 
 - [x] Caméra replacée sur sa propre base au début de chaque manche (revanche comprise).
-- [ ] Vue en miroir : chaque joueur voit sa base à gauche et l'ennemi à droite (le joueur 2 a l'écran inversé).
+- [x] Vue en miroir : chaque joueur voit sa base à gauche et l'ennemi à droite (le joueur 2 a l'écran inversé).
 - [x] Carte plus petite : 2400 → 1700 (un écran et un tiers), portée des pouvoirs ajustée.
 
 ## Équilibrage
@@ -36,10 +36,11 @@ Branche : `feat/retours-playtest`. Une case cochée = fait, testé et poussé.
 
 ## Super pouvoirs
 
-- [ ] Supprimer le fondu sombre plein écran au lancement.
-- [ ] Animations refaites, une mise en scène par pouvoir : météores enflammés avec traînées et cratères,
-      volée de flèches, boulets et fumée, avions qui passent et larguent, laser orbital chargé puis balayé ;
-      secousse de caméra, éclats, poussière.
+- [x] Supprimer le fondu sombre plein écran au lancement.
+- [x] Animations refaites, une mise en scène par pouvoir : météores enflammés avec traînées et cratères,
+      volée de flèches tirée depuis son camp (flèches plantées au sol), boulets et fumée, escadrille qui
+      passe et largue, laser orbital (réticules puis faisceau qui balaie) ; secousse de caméra, éclats,
+      poussière, traces brûlées au sol. Particules générées à l'exécution, aucun fichier en plus.
 
 ## Graphismes
 

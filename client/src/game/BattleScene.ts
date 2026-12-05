@@ -8,7 +8,7 @@ import { AudioManager, SFX } from "../audio/AudioManager";
 import { sfxCandidates, spatialize, turretSfx, unitSfx } from "../audio/sfxKeys";
 import { InterpolationBuffer } from "../net/interpolation";
 import type { RemoteState } from "../net/types";
-import { setViewSeat, VIEW_WIDTH, WORLD_WIDTH, worldX } from "../render/layout";
+import { facing, setViewSeat, VIEW_WIDTH, WORLD_WIDTH, worldX } from "../render/layout";
 import { playerColor } from "../render/palette";
 import type { BaseView, EffectsView, SceneryView, UnitView, ViewFactory } from "../render/types";
 import { defaultViewFactory } from "../render/views";
@@ -195,13 +195,13 @@ export class BattleScene extends Phaser.Scene {
           break;
         }
         case "special": {
-          this.effects.specialStart(e.specialId, worldX(e.fromX), worldX(e.toX));
+          this.effects.specialStart(e.specialId, worldX(e.fromX), worldX(e.toX), facing(e.player));
           this.audio.play(sfxCandidates(SFX.special, e.specialId), { vary: false });
           if (e.player !== seat) this.session.toast("Attaque spéciale adverse !", "danger");
           break;
         }
         case "specialPulse":
-          this.effects.specialPulse(e.specialId, worldX(e.fromX), worldX(e.toX));
+          this.effects.specialPulse(e.specialId, worldX(e.fromX), worldX(e.toX), facing(e.player));
           this.audio.play(
             sfxCandidates(SFX.specialHit, e.specialId),
             this.at(worldX((e.fromX + e.toX) / 2)),
