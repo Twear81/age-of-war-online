@@ -9,7 +9,9 @@ d'état efficace, la reconnexion, et un seul port derrière Caddy. On ne veut pa
 
 ## Décision
 
-Utiliser **Colyseus 0.18** côté serveur (`colyseus`, `@colyseus/schema` v5) et `@colyseus/sdk` côté client.
+Utiliser **Colyseus 0.18** côté serveur et `@colyseus/sdk` côté client. Le serveur dépend des paquets ciblés
+`@colyseus/core`, `@colyseus/ws-transport` et `@colyseus/schema` v5 plutôt que du méta-paquet `colyseus`
+(qui embarque uWebSockets, Redis, Vite… : ~250 Mo de dépendances de production contre ~60 Mo).
 Le schéma d'état est déclaré avec l'API `schema()` / `t` (sans décorateurs). La boucle utilise `setFixedTimestep`.
 La reconnexion repose sur `onDrop` + `allowReconnection`.
 

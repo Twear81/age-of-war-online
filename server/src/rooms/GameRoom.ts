@@ -8,7 +8,7 @@ import {
   step,
   takeEvents,
 } from "@aow/shared";
-import { type Client, CloseCode, Room } from "colyseus";
+import { type Client, CloseCode, Room } from "@colyseus/core";
 import { config } from "../config";
 import { randomRoomCode } from "../roomCode";
 import { GameStateSchema, PlayerSchema } from "../schema";
