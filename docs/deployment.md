@@ -55,6 +55,10 @@ aow.example.com {
 - Le client se connecte à la même origine que la page (`https://aow.example.com` → `wss://aow.example.com`) :
   aucun port ni chemin supplémentaire à exposer.
 - Les routes `/matchmake/*` (HTTP) et le WebSocket du salon passent par le même bloc.
+- **Cache** : le serveur envoie `Cache-Control: no-cache` pour `index.html` (revalidé à chaque visite) et
+  `max-age=1 an, immutable` pour `assets/*` (noms hashés par Vite). Une nouvelle version est donc prise
+  au simple rechargement de la page, sans vider le cache. Ne pas ajouter de cache côté Caddy qui écraserait
+  ces en-têtes.
 
 ## Authelia
 

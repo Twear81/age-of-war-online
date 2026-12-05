@@ -97,13 +97,15 @@ export function applyCommand(
       const def = getSpecialDef(getAgeDef(p.age).special);
       if (!def) return reject("special_cooldown");
       p.specialCooldown = def.cooldown;
+      const [fromX, toX] = specialZone(state, player, def.width);
       state.specials.push({
         owner: player,
         specialId: def.id,
         pulsesLeft: def.pulses,
         nextPulseIn: def.pulseInterval,
+        fromX,
+        toX,
       });
-      const [fromX, toX] = specialZone(player, def.reach);
       state.events.push({ type: "special", player, specialId: def.id, fromX, toX });
       return OK;
     }

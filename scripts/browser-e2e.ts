@@ -13,6 +13,7 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
+import { AGES, getTurretDef } from "@aow/shared";
 import { type Browser, chromium, type Page } from "@playwright/test";
 
 const PORT = Number(process.env.E2E_PORT ?? 2571);
@@ -134,8 +135,12 @@ async function main(): Promise<void> {
 
     // --- L'invité rejoint
     const guest = await openPlayer(browser, "Invité", errors);
-    await guest.getByLabel("Code du salon").fill(code);
-    await guest.getByRole("button", { name: "Rejoindre" }).click();
+    // La partie de l'hôte apparaît dans la liste des parties en attente, avec son pseudo.
+    const entry = guest.getByTestId(`lobby-${code}`);
+    await entry.waitFor({ timeout: 8_000 });
+    assert((await entry.textContent())?.includes("Hôte"), "partie de l'hôte listée dans le menu");
+    await guest.screenshot({ path: resolve(shots, "02b-lobby.png") });
+    await entry.getByRole("button", { name: "Rejoindre" }).click();
     await host.getByTestId("countdown").waitFor({ timeout: 10_000 });
     assert(true, "compte à rebours affiché chez l'hôte");
     await host.screenshot({ path: resolve(shots, "03-countdown.png") });
@@ -221,11 +226,12 @@ async function main(): Promise<void> {
     );
     // Clic sur une unité de la file → annulée et remboursée.
     // File bien remplie : la dernière unité ne peut pas sortir de production pendant le clic.
-    for (let i = 0; i < 3; i++) await host.keyboard.press("Digit1");
+    for (let i = 0; i < 4; i++) await host.keyboard.press("Digit1");
     const lastQueued = host.locator("button.queue-slot").last();
     await lastQueued.waitFor({ timeout: 3_000 });
     const goldBeforeCancel = await gold(host);
-    await lastQueued.click({ timeout: 5_000 });
+    // `force` : la file se re-rend à chaque patch, attendre qu'elle soit « stable » la viderait.
+    await lastQueued.click({ timeout: 5_000, force: true });
     await host.waitForFunction(
       (g) =>
         Number(
@@ -233,7 +239,7 @@ async function main(): Promise<void> {
         ) >=
         g + 15,
       goldBeforeCancel,
-      { timeout: 1_500 },
+      { timeout: 3_000 },
     );
     assert(true, "clic sur une unité en file → annulée et remboursée");
     await guest.locator(".mm-unit.owner-0").first().waitFor({ timeout: 15_000 });
@@ -248,6 +254,15 @@ async function main(): Promise<void> {
     // --- Tourelle au clavier (T puis 1), vérifiée dans le menu Vendre
     await host.keyboard.press("KeyT");
     await host.getByTestId("turret-1").waitFor();
+    // Attendre de pouvoir payer la tourelle (l'or dépensé en unités dépend du rythme du navigateur).
+    await host.waitForFunction(
+      (cost) =>
+        Number(
+          document.querySelector("[data-testid=gold] strong")?.textContent?.replace(/\D/g, ""),
+        ) >= cost,
+      getTurretDef(AGES[0]?.turrets[0] ?? "")?.cost ?? 0,
+      { timeout: 30_000 },
+    );
     const goldTurret = await gold(host);
     await host.keyboard.press("Digit1");
     await host.waitForFunction(
@@ -266,14 +281,17 @@ async function main(): Promise<void> {
     );
     await host.keyboard.press("Escape");
 
-    // --- Attaque spéciale
-    await host.getByTestId("special").click();
-    await host.waitForFunction(
-      () => !document.querySelector("[data-testid=special]")?.classList.contains("ready"),
-      undefined,
-      { timeout: 3_000 },
+    // --- Attaque spéciale : la jauge démarre vide et se remplit en combattant
+    const special = host.getByTestId("special");
+    assert(
+      !(await special.getAttribute("class"))?.includes("ready") &&
+        /\d+ %/.test((await special.textContent()) ?? ""),
+      "jauge de l'attaque spéciale affichée en pourcentage, vide au départ",
     );
-    assert(true, "attaque spéciale lancée (recharge en cours)");
+    assert(
+      /\d+\/\d+/.test((await host.getByTestId("unit-count").textContent()) ?? ""),
+      "compteur d'unités sur le terrain affiché",
+    );
 
     // Laisser les unités avancer, centrer la caméra via la mini-carte puis capturer.
     await sleep(2_500);

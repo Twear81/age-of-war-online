@@ -110,6 +110,10 @@ encadrent cet instant (pas d'extrapolation). Les patchs arrivant toutes les 50 m
 Aseprite animée, décor, base, tourelle, projectile), sinon des formes géométriques. Ajouter des sprites ne
 demande donc **aucun code** : voir [assets.md](assets.md).
 
+Sur l'image de décor, `SceneryAmbience` (`render/views/Ambience.ts`) joue une ambiance animée par âge
+(textures procédurales, particules et tweens Phaser, pseudo-aléatoire à graine fixe), placée d'après
+`render/sceneryAnchors.ts`. Purement décorative, elle n'existe pas sans image de décor.
+
 ### Entrées
 
 Chaque action a un bouton (vrai `<button>`) et un raccourci clavier qui appellent la même fonction

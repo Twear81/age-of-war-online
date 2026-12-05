@@ -12,7 +12,8 @@ create("game") ──► waiting ──(2 joueurs connectés)──► countdown
 ```
 
 - **Créer** : `client.create("game", { name })`. Le serveur remplace le `roomId` par un **code de 5 caractères**
-  (alphabet `ABCDEFGHJKMNPQRSTUVWXYZ23456789`, sans 0/O/1/I/L). Le salon est **privé** (invisible au matchmaking).
+  (alphabet `ABCDEFGHJKMNPQRSTUVWXYZ23456789`, sans 0/O/1/I/L). Le salon est **privé** (invisible au matchmaking),
+  mais listé dans le menu tant qu'il attend un adversaire (`GET /api/rooms`, voir HTTP).
 - **Rejoindre** : `client.joinById(code, { name })`. Le client met le code en majuscules. 2 joueurs max.
 - `name` : optionnel, nettoyé (lettres, chiffres, espace, `_`, `-`), 16 caractères max.
 - Le joueur qui crée occupe le **siège 0** (base gauche), celui qui rejoint le **siège 1** (base droite).
@@ -82,7 +83,8 @@ GameState
 │   ├─ age: uint8 ; baseHp: float32
 │   ├─ queue: QueueItem[]       { unitId: string, remaining: float32 }
 │   ├─ turrets: TurretSlot[]    { turretId: string } ("" = vide), 1 à 4 emplacements
-│   └─ specialCooldown: float32 secondes avant de pouvoir relancer l'attaque spéciale
+│   └─ specialCooldown: float32 secondes avant de pouvoir relancer l'attaque spéciale (jauge : diminue
+│                    avec le temps et avec les dégâts infligés par ses unités ; vaut 120 en début de partie)
 └─ units: Map<string(id), Unit>
     └─ id: uint32, owner: uint8, unitId: string, x: float32, hp: float32, action: "walk" | "idle" | "attack"
 ```
@@ -102,7 +104,13 @@ le client les lit dans `@aow/shared` (`UNITS`, `AGES`, `TURRETS`, `SPECIALS`, `B
 
 ## HTTP
 
-| Route          | Rôle                                            |
-| -------------- | ----------------------------------------------- |
-| `GET /healthz` | `{"status":"ok"}` (healthcheck Docker)          |
-| `GET /*`       | Fichiers statiques du build client (production) |
+| Route            | Rôle                                                                                       |
+| ---------------- | ------------------------------------------------------------------------------------------ |
+| `GET /healthz`   | `{"status":"ok"}` (healthcheck Docker)                                                     |
+| `GET /api/rooms` | Parties en attente d'un adversaire : `{"rooms":[{"code","host","waitingSeconds"}]}`        |
+| `GET /*`         | Fichiers statiques du build client (production), voir en-têtes de cache dans deployment.md |
+
+`/api/rooms` liste au plus 20 salons, du plus récent au plus ancien : ceux en phase `waiting` avec un seul
+joueur. Le salon publie ses métadonnées Colyseus `{ phase, host, createdAt }` à chaque entrée, départ ou
+changement de phase. Le menu du client interroge la route toutes les 3 s ; rejoindre depuis la liste revient
+à un `joinById(code)`. Les salons restent privés pour le matchmaking (`join`/`joinOrCreate` impossibles).

@@ -13,7 +13,8 @@ describe("createGame", () => {
       expect(p.baseHp).toBe(AGES[0]?.baseMaxHp);
       expect(p.queue).toEqual([]);
       expect(p.turrets).toEqual([null]);
-      expect(p.specialCooldown).toBe(0);
+      // La jauge de l'attaque spéciale démarre vide.
+      expect(p.specialCooldown).toBe(SPECIALS[AGES[0]!.special]!.cooldown);
     }
     expect(s.units).toEqual([]);
   });
@@ -239,6 +240,11 @@ describe("commande special", () => {
   it("lance l'attaque spéciale de l'âge et démarre la recharge", () => {
     const s = createGame();
     const def = SPECIALS[AGES[0]!.special]!;
+    expect(applyCommand(s, 0, { type: "special" })).toEqual({
+      ok: false,
+      reason: "special_cooldown",
+    });
+    s.players[0].specialCooldown = 0;
     expect(applyCommand(s, 0, { type: "special" })).toEqual({ ok: true });
     expect(s.players[0].specialCooldown).toBe(def.cooldown);
     expect(s.specials).toHaveLength(1);

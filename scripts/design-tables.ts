@@ -89,15 +89,25 @@ console.log(
 console.log("\n### Attaques spéciales\n");
 console.log(
   table(
-    ["Id", "Nom", "Recharge (s)", "Dégâts/vague", "Vagues", "Intervalle (s)", "Profondeur"],
+    [
+      "Id",
+      "Nom",
+      "Recharge (s)",
+      "Charge (dégâts)",
+      "Dégâts/vague",
+      "Vagues",
+      "Intervalle (s)",
+      "Largeur",
+    ],
     Object.values(SPECIALS).map((s) => [
       s.id,
       s.name,
       s.cooldown,
+      s.chargeDamage,
       s.damagePerPulse,
       s.pulses,
       s.pulseInterval,
-      s.reach,
+      s.width,
     ]),
   ),
 );

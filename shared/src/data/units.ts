@@ -23,7 +23,7 @@ type Row = [
 const UNIT_STRENGTH = 1.6;
 const UNIT_COST = 1.5;
 /** Récompense en or pour le tueur, en proportion du coût de l'unité. */
-const GOLD_REWARD_RATIO = 1.3;
+const GOLD_REWARD_RATIO = 0.7;
 /** Au-delà de cette portée, l'attaque est rendue comme un tir (projectile). */
 const PROJECTILE_MIN_RANGE = 40;
 

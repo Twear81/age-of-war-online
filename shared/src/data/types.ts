@@ -50,16 +50,21 @@ export interface TurretDef {
 export interface SpecialDef {
   id: string;
   name: string;
-  /** Recharge après utilisation (s). */
+  /** Recharge après utilisation (s), réduite par les dégâts que vos unités infligent. */
   cooldown: number;
+  /**
+   * Dégâts que vos unités doivent infliger (unités ou base adverses) pour recharger
+   * entièrement l'attaque, sans attendre.
+   */
+  chargeDamage: number;
   /** Dégâts infligés à chaque unité ennemie de la zone, à chaque vague. */
   damagePerPulse: number;
   /** Nombre de vagues. */
   pulses: number;
   /** Secondes entre deux vagues (la première tombe après ce délai). */
   pulseInterval: number;
-  /** Profondeur de la zone touchée, mesurée depuis le centre de sa propre base. */
-  reach: number;
+  /** Largeur de la zone touchée, placée sur l'ennemi le plus avancé. */
+  width: number;
 }
 
 export interface AgeDef {

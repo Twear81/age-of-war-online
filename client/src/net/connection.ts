@@ -45,6 +45,34 @@ export function forgetRoom(): void {
   }
 }
 
+/** Partie en attente d'un adversaire (`GET /api/rooms`). */
+export interface OpenRoom {
+  code: string;
+  host: string;
+  waitingSeconds: number;
+}
+
+/** Parties en attente, ou liste vide si le serveur ne répond pas (le menu reste utilisable). */
+export async function fetchOpenRooms(signal?: AbortSignal): Promise<OpenRoom[]> {
+  try {
+    const res = await fetch(`${serverUrl()}/api/rooms`, { signal, cache: "no-store" });
+    if (!res.ok) return [];
+    const body: unknown = await res.json();
+    const rooms = (body as { rooms?: unknown }).rooms;
+    if (!Array.isArray(rooms)) return [];
+    return rooms.filter(
+      (r): r is OpenRoom =>
+        typeof r === "object" &&
+        r !== null &&
+        typeof (r as OpenRoom).code === "string" &&
+        typeof (r as OpenRoom).host === "string" &&
+        typeof (r as OpenRoom).waitingSeconds === "number",
+    );
+  } catch {
+    return [];
+  }
+}
+
 export async function createRoom(name: string): Promise<Room> {
   return prepare(await getClient().create(ROOM_NAME, { name }));
 }

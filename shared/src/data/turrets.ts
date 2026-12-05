@@ -34,9 +34,12 @@ const ROWS: readonly Row[] = [
   ["plasmaTower", "Tour à plasma", 4, 50_000, 5400, 360, 2.4],
 ];
 
+/** Multiplicateur de dégâts des tourelles : la défense seule ne doit pas suffire. */
+const TURRET_DAMAGE = 0.75;
+
 export const TURRETS: Readonly<Record<string, TurretDef>> = Object.fromEntries(
   ROWS.map(([id, name, age, cost, damage, range, attackCooldown]) => [
     id,
-    { id, name, age, cost, damage, range, attackCooldown },
+    { id, name, age, cost, damage: Math.round(damage * TURRET_DAMAGE), range, attackCooldown },
   ]),
 );

@@ -1,5 +1,13 @@
 export { applyCommand, forfeit, nextSlotCost } from "./commands";
-export { baseX, direction, edgeDistance, opponent, spawnX, specialZone } from "./geometry";
+export {
+  baseX,
+  direction,
+  edgeDistance,
+  midField,
+  opponent,
+  spawnX,
+  specialZone,
+} from "./geometry";
 export { createGame } from "./state";
-export { step, takeEvents } from "./step";
+export { holdsEnemyHalf, roleMultiplier, step, takeEvents, unitsOnField } from "./step";
 export type * from "./types";

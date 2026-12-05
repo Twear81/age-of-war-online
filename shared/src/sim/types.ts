@@ -24,7 +24,10 @@ export interface PlayerState {
   queue: QueueItem[];
   /** Emplacements de tourelle débloqués (longueur = nombre d'emplacements), null = vide. */
   turrets: (TurretState | null)[];
-  /** Secondes avant de pouvoir relancer l'attaque spéciale (0 = prête). */
+  /**
+   * Secondes avant de pouvoir relancer l'attaque spéciale (0 = prête). Diminue avec le temps
+   * et plus vite quand ses unités infligent des dégâts.
+   */
   specialCooldown: number;
 }
 
@@ -35,6 +38,9 @@ export interface ActiveSpecial {
   pulsesLeft: number;
   /** Secondes avant la prochaine vague. */
   nextPulseIn: number;
+  /** Zone frappée, fixée au lancement [min, max]. */
+  fromX: number;
+  toX: number;
 }
 
 export type UnitAction = "walk" | "idle" | "attack";
