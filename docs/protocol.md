@@ -19,35 +19,35 @@ create("game") ──► waiting ──(2 joueurs connectés)──► countdown
 
 ## Messages client → serveur
 
-| Type | Charge utile | Effet |
-|---|---|---|
-| `spawn` | `{ unitId: string }` | Achète une unité de l'âge courant et l'ajoute à la file |
-| `buyTurret` | — | Achète la tourelle de l'âge courant (emplacement vide requis) |
-| `sellTurret` | — | Revend la tourelle (50 %) |
-| `evolve` | — | Passe à l'âge suivant si l'XP suffit |
-| `rematch` | — | Demande une revanche (phase `ended` uniquement) |
+| Type         | Charge utile         | Effet                                                         |
+| ------------ | -------------------- | ------------------------------------------------------------- |
+| `spawn`      | `{ unitId: string }` | Achète une unité de l'âge courant et l'ajoute à la file       |
+| `buyTurret`  | —                    | Achète la tourelle de l'âge courant (emplacement vide requis) |
+| `sellTurret` | —                    | Revend la tourelle (50 %)                                     |
+| `evolve`     | —                    | Passe à l'âge suivant si l'XP suffit                          |
+| `rematch`    | —                    | Demande une revanche (phase `ended` uniquement)               |
 
 Toute commande est revalidée par `applyCommand` (`shared/src/sim/commands.ts`). Limite : 30 messages/s par client.
 
 ## Messages serveur → client
 
-| Type | Charge utile | Quand |
-|---|---|---|
-| `welcome` | `{ player: 0 \| 1, code: string }` | À l'entrée et après chaque reconnexion |
-| `countdown` | `{ seconds: number }` | Début d'un compte à rebours |
-| `events` | `GameEvent[]` (voir `shared/src/sim/types.ts`) | Après chaque tick qui a produit des événements |
-| `rejected` | `{ command: string, reason: RejectReason \| "invalid_command" }` | Commande refusée |
+| Type        | Charge utile                                                     | Quand                                          |
+| ----------- | ---------------------------------------------------------------- | ---------------------------------------------- |
+| `welcome`   | `{ player: 0 \| 1, code: string }`                               | À l'entrée et après chaque reconnexion         |
+| `countdown` | `{ seconds: number }`                                            | Début d'un compte à rebours                    |
+| `events`    | `GameEvent[]` (voir `shared/src/sim/types.ts`)                   | Après chaque tick qui a produit des événements |
+| `rejected`  | `{ command: string, reason: RejectReason \| "invalid_command" }` | Commande refusée                               |
 
 ### `GameEvent` (effets visuels)
 
-| `type` | Champs |
-|---|---|
-| `spawn` | `unitId, owner, x` |
-| `attack` | `attackerId` (null = tourelle), `owner, fromX, toX, ranged` |
-| `damage` | `target: "unit" \| "base", targetId, owner, amount, x` |
-| `death` | `unitId, owner, killer, x` |
-| `evolve` | `player, age` |
-| `gameOver` | `winner` (null = nul), `reason` |
+| `type`     | Champs                                                      |
+| ---------- | ----------------------------------------------------------- |
+| `spawn`    | `unitId, owner, x`                                          |
+| `attack`   | `attackerId` (null = tourelle), `owner, fromX, toX, ranged` |
+| `damage`   | `target: "unit" \| "base", targetId, owner, amount, x`      |
+| `death`    | `unitId, owner, killer, x`                                  |
+| `evolve`   | `player, age`                                               |
+| `gameOver` | `winner` (null = nul), `reason`                             |
 
 ### Codes de refus
 
@@ -94,7 +94,7 @@ le client les lit dans `@aow/shared` (`UNITS`, `AGES`, `TURRETS`, `BALANCE`).
 
 ## HTTP
 
-| Route | Rôle |
-|---|---|
-| `GET /healthz` | `{"status":"ok"}` (healthcheck Docker) |
-| `GET /*` | Fichiers statiques du build client (production) |
+| Route          | Rôle                                            |
+| -------------- | ----------------------------------------------- |
+| `GET /healthz` | `{"status":"ok"}` (healthcheck Docker)          |
+| `GET /*`       | Fichiers statiques du build client (production) |

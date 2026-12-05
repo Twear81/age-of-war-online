@@ -53,6 +53,7 @@ export class GameRoom extends Room<{ state: GameStateSchema }> {
     this.roomId = await this.reserveCode();
     this.state.code = this.roomId;
     this.state.players.push(new PlayerSchema(), new PlayerSchema());
+    syncState(this.sim, this.state);
     // Privé : on ne rejoint qu'avec le code (joinById), jamais par matchmaking.
     await this.setPrivate(true);
     this.setFixedTimestep((ctx) => this.update(ctx.dt), BALANCE.tickRate);
