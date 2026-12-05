@@ -13,6 +13,7 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
+import { AGES, getTurretDef } from "@aow/shared";
 import { type Browser, chromium, type Page } from "@playwright/test";
 
 const PORT = Number(process.env.E2E_PORT ?? 2571);
@@ -225,11 +226,12 @@ async function main(): Promise<void> {
     );
     // Clic sur une unité de la file → annulée et remboursée.
     // File bien remplie : la dernière unité ne peut pas sortir de production pendant le clic.
-    for (let i = 0; i < 3; i++) await host.keyboard.press("Digit1");
+    for (let i = 0; i < 4; i++) await host.keyboard.press("Digit1");
     const lastQueued = host.locator("button.queue-slot").last();
     await lastQueued.waitFor({ timeout: 3_000 });
     const goldBeforeCancel = await gold(host);
-    await lastQueued.click({ timeout: 5_000 });
+    // `force` : la file se re-rend à chaque patch, attendre qu'elle soit « stable » la viderait.
+    await lastQueued.click({ timeout: 5_000, force: true });
     await host.waitForFunction(
       (g) =>
         Number(
@@ -237,7 +239,7 @@ async function main(): Promise<void> {
         ) >=
         g + 15,
       goldBeforeCancel,
-      { timeout: 1_500 },
+      { timeout: 3_000 },
     );
     assert(true, "clic sur une unité en file → annulée et remboursée");
     await guest.locator(".mm-unit.owner-0").first().waitFor({ timeout: 15_000 });
@@ -252,6 +254,15 @@ async function main(): Promise<void> {
     // --- Tourelle au clavier (T puis 1), vérifiée dans le menu Vendre
     await host.keyboard.press("KeyT");
     await host.getByTestId("turret-1").waitFor();
+    // Attendre de pouvoir payer la tourelle (l'or dépensé en unités dépend du rythme du navigateur).
+    await host.waitForFunction(
+      (cost) =>
+        Number(
+          document.querySelector("[data-testid=gold] strong")?.textContent?.replace(/\D/g, ""),
+        ) >= cost,
+      getTurretDef(AGES[0]?.turrets[0] ?? "")?.cost ?? 0,
+      { timeout: 30_000 },
+    );
     const goldTurret = await gold(host);
     await host.keyboard.press("Digit1");
     await host.waitForFunction(

@@ -4,16 +4,19 @@ import { assetKey } from "../../assets/resolve";
 import { GROUND_Y, VIEW_HEIGHT, WORLD_WIDTH } from "../layout";
 import { hsl } from "../palette";
 import type { SceneryView } from "../types";
+import { SceneryAmbience } from "./Ambience";
 
 /**
  * Décor : image `backgrounds/<ageId>.png` étirée sur tout le terrain si elle est fournie,
- * sinon ciel en dégradé et collines teintées par l'âge du joueur local.
+ * sinon ciel en dégradé et collines teintées par l'âge du joueur local. Sur l'image, une ambiance
+ * animée (nuages, fumées, oiseaux, moulins…) est jouée par `SceneryAmbience`.
  */
 export class BattleScenery implements SceneryView {
   private readonly sky: Phaser.GameObjects.Graphics;
   private readonly hills: Phaser.GameObjects.Graphics;
   private readonly image: Phaser.GameObjects.Image;
   private readonly ground: Phaser.GameObjects.Graphics;
+  private readonly ambience: SceneryAmbience;
   private age = -1;
 
   constructor(private readonly scene: Phaser.Scene) {
@@ -23,6 +26,7 @@ export class BattleScenery implements SceneryView {
 
     const ground = scene.add.graphics().setDepth(-10);
     this.ground = ground;
+    this.ambience = new SceneryAmbience(scene);
     ground.fillStyle(0x3b3326, 1);
     ground.fillRect(0, GROUND_Y, WORLD_WIDTH, VIEW_HEIGHT - GROUND_Y);
     ground.fillStyle(0x5a4c36, 1);
@@ -51,6 +55,8 @@ export class BattleScenery implements SceneryView {
       this.image.setTexture(key);
       this.image.setDisplaySize(WORLD_WIDTH, VIEW_HEIGHT);
     }
+    // L'ambiance suit les points d'ancrage de l'image : sans image, pas d'ambiance.
+    this.ambience.setAge(hasImage ? (def?.id ?? null) : null);
 
     this.sky.clear();
     const top = hsl(hue, 0.35, 0.16);

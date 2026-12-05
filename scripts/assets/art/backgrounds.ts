@@ -2,8 +2,13 @@
  * Décors (un par âge), largeur du terrain × 720 unités : ciel, plans de silhouettes à contraste décroissant
  * (perspective atmosphérique), sol à partir de y = 590. Les plans lointains n'ont pas de contour,
  * le premier plan reprend le contour des personnages pour rester dans la même direction artistique.
+ *
+ * Tout ce qui bouge (nuages, oiseaux, fumées, ailes de moulin, bannières, engins volants) n'est PAS
+ * dessiné ici : le client l'anime par-dessus (`client/src/render/views/Ambience.ts`), aux points
+ * d'ancrage de `client/src/render/sceneryAnchors.ts`. Ce fichier dessine la partie fixe à ces points.
  */
 import { AGES, BALANCE } from "@aow/shared";
+import { SCENERY_ANCHORS } from "../../../client/src/render/sceneryAnchors";
 import { C } from "./palette";
 import { Defs, light, mixColor, Pen, shade } from "./svg";
 
@@ -19,8 +24,12 @@ interface Theme {
   ground: string;
   groundTop: string;
   props: (p: Pen, r: () => number) => string;
-  /** Ciel : oiseaux, ptérosaures, drones… (au-dessus des nuages lointains). */
+  /** Ciel fixe (aurore…), au-dessus du soleil. */
   sky?: (p: Pen, r: () => number) => string;
+  /** Arrière-plan lointain (volcans, chaînes de montagnes), derrière la crête lointaine. */
+  backdrop?: (p: Pen, r: () => number) => string;
+  /** Amplitude de la crête lointaine (170 par défaut) : plus basse pour dégager l'arrière-plan. */
+  farAmp?: number;
   /** Premier plan derrière le sol (buissons, clôtures, ruines) : avec contour. */
   fore?: (p: Pen, r: () => number) => string;
   /** Détails posés sur le sol, sous les unités (os, cratères, rails lumineux). */
@@ -55,6 +64,189 @@ function ridge(base: number, amp: number, freq: number, seed: number, jag = 0): 
 
 const flat = (fill: string, opacity?: number) => ({ fill, cel: false, line: 0, opacity });
 
+/** Position du soleil (les faces éclairées des reliefs sont tournées vers lui). */
+const SUN = { x: BG.w * 0.32, y: 170 };
+
+/** Bruit déterministe doux (somme de sinus), dans [-1, 1] environ. */
+const wobble = (x: number, seed: number) =>
+  0.6 * Math.sin(x * 0.043 + seed) +
+  0.3 * Math.sin(x * 0.117 + seed * 2.3) +
+  0.1 * Math.sin(x * 0.31 + seed * 4.1);
+
+const pathOf = (pts: readonly (readonly [number, number])[]) =>
+  pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
+
+/**
+ * Volcan : flancs concaves au profil irrégulier, épaulements, cratère en creux. Face tournée vers
+ * le soleil éclaircie, ravines sombres, coulées de lave lumineuses et lueur au fond du cratère.
+ */
+function volcano(
+  p: Pen,
+  cx: number,
+  base: number,
+  h: number,
+  halfW: number,
+  body: string,
+  seed: number,
+): string {
+  const top = base - h;
+  const cw = halfW * 0.14;
+  const profile = (dx: number) => {
+    const a = Math.abs(dx);
+    if (a < cw) return top + 12 * (1 - (dx / cw) ** 2) - 3; // creux du cratère
+    const v = (a - cw) / (halfW - cw);
+    const shoulder = 10 * Math.sin(v * Math.PI) * (dx < 0 ? 1 : -0.6); // épaulement asymétrique
+    return base - h * (1 - v) ** 2.4 + wobble(dx, seed) * 7 * (1 - v * 0.6) + shoulder;
+  };
+  const outline: [number, number][] = [];
+  for (let dx = -halfW; dx <= halfW; dx += 5) outline.push([cx + dx, Math.min(base, profile(dx))]);
+  const silhouette = `${pathOf(outline)} L${cx + halfW} ${base + 40} L${cx - halfW} ${base + 40} Z`;
+  const out: string[] = [p.path(silhouette, flat(body))];
+
+  // Face éclairée : du bord du cratère côté soleil jusqu'au pied, bord intérieur ondulé.
+  const side = SUN.x < cx ? -1 : 1;
+  const lit: [number, number][] = outline.filter(([x]) => (x - cx) * side >= cw * 0.6);
+  if (side < 0) lit.reverse();
+  const inner: [number, number][] = [];
+  for (let k = 0; k <= 10; k++) {
+    const t = k / 10;
+    const y = base + 30 - t * (base + 30 - top - 4);
+    const x = cx + side * (cw * 0.6 + (1 - t) * halfW * 0.22 + Math.sin(t * 9 + seed) * 8);
+    inner.push([x, y]);
+  }
+  out.push(
+    p.path(
+      `${pathOf([...lit, [cx + side * halfW, base + 40], ...inner])} Z`,
+      flat(light(body, 0.22), 0.8),
+    ),
+  );
+  // Bande de cendre sombre sous le cratère.
+  const ash = outline.filter(([x]) => Math.abs(x - cx) <= cw * 2.2);
+  out.push(
+    p.path(
+      `${pathOf(ash)} ${pathOf(
+        [...ash]
+          .reverse()
+          .map(([x, y]) => [x, y + 26 + Math.abs(x - cx) * 0.25] as [number, number]),
+      ).replace("M", "L")} Z`,
+      flat(shade(body, 0.35), 0.55),
+    ),
+  );
+  // Ravines : traits sombres qui descendent en éventail depuis le sommet.
+  for (let k = -3; k <= 3; k++) {
+    if (k === 0) continue;
+    const x0 = cx + k * cw * 0.45;
+    const x1 = cx + k * halfW * 0.17 + wobble(k * 50, seed) * 10;
+    const y0 = profile(x0 - cx) + 10;
+    const y1 = Math.max(profile(x1 - cx) + 26, base - h * 0.2 + Math.abs(k) * 8);
+    const mx = (x0 + x1) / 2 + wobble(k * 90, seed) * 14;
+    out.push(
+      p.path(
+        `M${x0.toFixed(1)} ${y0.toFixed(1)} Q${mx.toFixed(1)} ${((y0 + y1) / 2).toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`,
+        {
+          fill: "none",
+          stroke: shade(body, 0.4),
+          line: 2.4 - Math.abs(k) * 0.4,
+          cel: false,
+          opacity: 0.45,
+        },
+      ),
+    );
+  }
+  // Coulées de lave : un trait large orangé et un cœur clair, sinueux, depuis le cratère.
+  for (const [dir, len] of [
+    [-1, 0.42],
+    [1, 0.3],
+  ] as const) {
+    const pts: [number, number][] = [];
+    for (let k = 0; k <= 12; k++) {
+      const t = k / 12;
+      const dx = dir * (cw * 0.3 + t * halfW * len * 0.45) + Math.sin(t * 7 + seed + dir) * 6;
+      pts.push([cx + dx, Math.max(profile(dx) + 8, top + 4 + t * h * len * 1.2)]);
+    }
+    const d = pathOf(pts);
+    out.push(
+      p.path(d, { fill: "none", stroke: "#ff5a1f", line: 7, cel: false, opacity: 0.35 }),
+      p.path(d, { fill: "none", stroke: "#ff7a2a", line: 3.6, cel: false, opacity: 0.9 }),
+      p.path(d, { fill: "none", stroke: "#ffd27a", line: 1.4, cel: false }),
+    );
+  }
+  // Lèvre du cratère et lueur.
+  const glow = p.defs.gradient(
+    `crater${seed}`,
+    [
+      [0, "#ffe08a", 0.95],
+      [0.4, "#ff7a2a", 0.55],
+      [1, "#ff5a1f", 0],
+    ],
+    { radial: true },
+  );
+  out.push(
+    `<ellipse cx="${cx}" cy="${top + 4}" rx="${cw * 1.6}" ry="${cw * 0.7}" fill="${glow}"/>`,
+    p.ellipse(cx, top + 3, cw * 0.82, 4.5, flat("#ffb347", 0.95)),
+    p.ellipse(cx, top + 2, cw * 0.5, 2.2, flat("#fff1a8")),
+  );
+  return out.join("");
+}
+
+/**
+ * Montagne : pic principal et sommets secondaires dentelés, face au soleil plus claire,
+ * calotte de neige optionnelle au bord déchiqueté.
+ */
+function mountain(
+  p: Pen,
+  cx: number,
+  base: number,
+  h: number,
+  halfW: number,
+  body: string,
+  seed: number,
+  snow?: string,
+): string {
+  const height = (dx: number) => {
+    const u = Math.abs(dx) / halfW;
+    if (u >= 1) return 0;
+    const jag =
+      Math.abs(Math.sin(dx * 0.06 + seed)) * 10 + Math.abs(Math.sin(dx * 0.17 + seed * 3)) * 5;
+    return Math.max(0, h * (1 - u) ** 1.25 - jag * u + wobble(dx, seed) * 6 * u);
+  };
+  const outline: [number, number][] = [];
+  for (let dx = -halfW; dx <= halfW; dx += 6) outline.push([cx + dx, base - height(dx)]);
+  const out: string[] = [
+    p.path(
+      `${pathOf(outline)} L${cx + halfW} ${base + 40} L${cx - halfW} ${base + 40} Z`,
+      flat(body),
+    ),
+  ];
+  // Face éclairée : du sommet vers le pied, côté soleil, arête intérieure en zigzag.
+  const side = SUN.x < cx ? -1 : 1;
+  const lit = outline.filter(([x]) => (x - cx) * side >= 0);
+  if (side < 0) lit.reverse();
+  const ridgeLine: [number, number][] = [];
+  for (let k = 0; k <= 8; k++) {
+    const t = k / 8;
+    ridgeLine.push([cx + side * (t * halfW * 0.35 + (k % 2) * 9), base - h + t * (h + 40)]);
+  }
+  out.push(
+    p.path(
+      `${pathOf([...lit, [cx + side * halfW, base + 40], ...ridgeLine.reverse()])} Z`,
+      flat(light(body, 0.2), 0.85),
+    ),
+  );
+  if (snow) {
+    const line = h * 0.68;
+    const cap = outline.filter(([x]) => height(x - cx) > line);
+    if (cap.length > 2) {
+      const lower = [...cap].reverse().map(([x], i) => {
+        const y = base - line + (i % 2 ? 10 : 0) + Math.abs(Math.sin(x * 0.2 + seed)) * 6;
+        return [x, y] as [number, number];
+      });
+      out.push(p.path(`${pathOf([...cap, ...lower])} Z`, flat(snow, 0.95)));
+    }
+  }
+  return out.join("");
+}
+
 function tree(p: Pen, x: number, y: number, s: number, leaf: string, trunk: string): string {
   return (
     p.rect(x - 2 * s, y - 14 * s, 4 * s, 14 * s, s, { fill: trunk }) +
@@ -81,23 +273,6 @@ function palm(p: Pen, x: number, y: number, s: number, leaf: string, trunk: stri
       `M${x - 2 * s} ${y} Q${x - 4 * s} ${y - 24 * s} ${x + 2 * s} ${y - 46 * s} L${x + 6 * s} ${y - 46 * s} Q${x + 2 * s} ${y - 24 * s} ${x + 3 * s} ${y} Z`,
       { fill: trunk },
     ) + fronds
-  );
-}
-
-function cloud(p: Pen, x: number, y: number, s: number, color: string): string {
-  return (
-    p.ellipse(x + 6 * s, y + 5 * s, 58 * s, 11 * s, flat(shade(color, 0.22), 0.6)) +
-    p.ellipse(x, y, 60 * s, 14 * s, flat(color, 0.85)) +
-    p.circle(x - 20 * s, y - 10 * s, 18 * s, flat(color, 0.85)) +
-    p.circle(x + 14 * s, y - 14 * s, 22 * s, flat(color, 0.85))
-  );
-}
-
-/** Silhouette d'oiseau en « m » (vol plané). */
-function bird(p: Pen, x: number, y: number, s: number, color: string): string {
-  return p.path(
-    `M${x - 8 * s} ${y} Q${x - 4 * s} ${y - 5 * s} ${x} ${y} Q${x + 4 * s} ${y - 5 * s} ${x + 8 * s} ${y}`,
-    { fill: "none", stroke: color, line: 1.6 * s, cel: false },
   );
 }
 
@@ -149,21 +324,15 @@ const THEMES: Record<string, Theme> = {
     near: "#5f6e3a",
     ground: "#6b4f34",
     groundTop: "#7f9a42",
-    sky: (p, r) => {
-      // ptérosaures
-      const out: string[] = [];
-      for (let i = 0; i < 4; i++) {
-        const x = 200 + r() * (BG.w - 400);
-        const y = 90 + r() * 120;
-        const s = 0.8 + r() * 0.6;
-        out.push(
-          p.path(
-            `M${x - 18 * s} ${y + 2 * s} L${x - 4 * s} ${y - 6 * s} L${x} ${y} L${x + 4 * s} ${y - 6 * s} L${x + 18 * s} ${y + 2 * s} L${x + 2 * s} ${y + 3 * s} L${x + 9 * s} ${y + 1 * s} L${x} ${y + 4 * s} Z`,
-            flat("#5a3a32", 0.75),
-          ),
-        );
-      }
-      return out.join("");
+    farAmp: 80,
+    backdrop: (p) => {
+      const [left, right] = SCENERY_ANCHORS.prehistory?.craters ?? [];
+      const body = mixColor("#c98a6a", "#6a3e30", 0.45);
+      return (
+        (left
+          ? volcano(p, left.x, 520, 520 - left.y, 300, mixColor(body, "#c98a6a", 0.35), 3)
+          : "") + (right ? volcano(p, right.x, 520, 520 - right.y, 360, body, 7) : "")
+      );
     },
     fore: (p, r) => {
       const out: string[] = [];
@@ -230,26 +399,6 @@ const THEMES: Record<string, Theme> = {
     },
     props: (p, r) => {
       const out: string[] = [];
-      // volcans fumants au loin
-      for (const [x, h] of [
-        [380, 260],
-        [1300, 300],
-      ] as const) {
-        out.push(
-          p.path(
-            `M${x - 260} 470 L${x - 40} ${470 - h} L${x + 40} ${470 - h} L${x + 260} 470 Z`,
-            flat(mixColor("#c98a6a", "#6a3e30", 0.35)),
-          ),
-        );
-        out.push(
-          p.path(
-            `M${x - 40} ${470 - h} L${x} ${490 - h} L${x + 40} ${470 - h} Z`,
-            flat("#ff7a3a", 0.8),
-          ),
-        );
-        for (let i = 0; i < 4; i++)
-          out.push(p.circle(x + i * 26 - 10, 440 - h - i * 34, 26 + i * 8, flat("#7a5a52", 0.35)));
-      }
       for (let i = 0; i < 16; i++) {
         const x = r() * BG.w;
         out.push(palm(p, x, 560 + r() * 20, 0.9 + r() * 0.6, "#4f7a33", C.wood));
@@ -266,12 +415,21 @@ const THEMES: Record<string, Theme> = {
     near: "#4f7f45",
     ground: "#6a5236",
     groundTop: "#6fa24a",
-    sky: (p, r) => {
-      const out: string[] = [];
-      for (let i = 0; i < 9; i++)
-        out.push(bird(p, 150 + r() * (BG.w - 300), 80 + r() * 150, 0.7 + r() * 0.6, "#3a4a5a"));
-      return out.join("");
-    },
+    farAmp: 110,
+    backdrop: (p) =>
+      (
+        [
+          [140, 200, 220],
+          [430, 280, 260],
+          [720, 190, 200],
+          [1240, 250, 250],
+          [1590, 215, 230],
+        ] as const
+      )
+        .map(([x, h, w], k) =>
+          mountain(p, x, 500, h, w, k % 2 ? "#a9bfcf" : "#9db4c6", 11 + k, "#f4f8fb"),
+        )
+        .join(""),
     fore: (p, r) => {
       const out: string[] = [];
       // champs de blé en bandes
@@ -307,19 +465,73 @@ const THEMES: Record<string, Theme> = {
     },
     props: (p, r) => {
       const out: string[] = [];
-      // château lointain
+      const anchors = SCENERY_ANCHORS.medieval;
+      // château lointain : enceinte crénelée, donjon, deux tours à poivrière et bannières
       const cx = 1020;
-      out.push(p.rect(cx - 60, 380, 120, 90, 0, flat("#8ea5b2")));
-      for (const dx of [-70, 60])
+      const wall = "#8ea5b2";
+      const roof = "#6f7f9a";
+      out.push(p.rect(cx - 60, 390, 120, 80, 0, flat(wall)));
+      for (let i = 0; i < 7; i++) out.push(p.rect(cx - 60 + i * 18, 380, 11, 12, 0, flat(wall)));
+      // donjon (sa cheminée fume côté client)
+      out.push(
+        p.rect(cx - 26, 350, 44, 50, 0, flat(light(wall, 0.08))),
+        p.rect(cx - 14, 342, 6, 12, 0, flat(shade(wall, 0.15))),
+      );
+      for (let i = 0; i < 4; i++)
+        out.push(p.rect(cx - 26 + i * 12, 343, 8, 9, 0, flat(light(wall, 0.08))));
+      for (const dx of [-70, 60]) {
         out.push(
-          p.rect(cx + dx, 340, 26, 130, 0, flat("#8ea5b2")),
+          p.rect(cx + dx, 340, 26, 130, 0, flat(wall)),
+          p.rect(cx + dx, 340, 9, 130, 0, flat(light(wall, 0.15))),
+          p.path(`M${cx + dx - 5} 340 L${cx + dx + 13} 304 L${cx + dx + 31} 340 Z`, flat(roof)),
           p.path(
-            `M${cx + dx - 4} 340 L${cx + dx + 13} 306 L${cx + dx + 30} 340 Z`,
-            flat("#7a8ea0"),
+            `M${cx + dx - 5} 340 L${cx + dx + 13} 304 L${cx + dx + 10} 340 Z`,
+            flat(light(roof, 0.18)),
           ),
+          p.rect(cx + dx + 10, 370, 6, 12, 3, flat("#3e4a5c")),
+          p.rect(cx + dx + 10, 410, 6, 12, 3, flat("#3e4a5c")),
         );
-      for (let i = 0; i < 6; i++)
-        out.push(p.rect(cx - 58 + i * 21, 368, 12, 14, 0, flat("#8ea5b2")));
+      }
+      // mâts des bannières (le tissu flotte côté client)
+      for (const b of anchors?.banners ?? [])
+        out.push(p.line(b.x, 306, b.x, b.y - 2, 1.6, "#4a3a2e"));
+      // porte et fenêtres de l'enceinte
+      out.push(
+        p.path(
+          `M${cx - 12} 470 L${cx - 12} 446 Q${cx} 434 ${cx + 12} 446 L${cx + 12} 470 Z`,
+          flat("#3e4a5c"),
+        ),
+      );
+      // moulin sur la colline (ses ailes tournent côté client)
+      for (const m of anchors?.windmills ?? []) {
+        out.push(
+          p.path(
+            `M${m.x - 16} ${m.y + 66} L${m.x - 10} ${m.y + 4} L${m.x + 10} ${m.y + 4} L${m.x + 16} ${m.y + 66} Z`,
+            flat("#c9b79a"),
+          ),
+          p.path(
+            `M${m.x - 16} ${m.y + 66} L${m.x - 10} ${m.y + 4} L${m.x - 2} ${m.y + 4} L${m.x - 4} ${m.y + 66} Z`,
+            flat(light("#c9b79a", 0.2)),
+          ),
+          p.path(
+            `M${m.x - 13} ${m.y + 6} L${m.x} ${m.y - 12} L${m.x + 13} ${m.y + 6} Z`,
+            flat("#8a5a4a"),
+          ),
+          p.rect(m.x - 4, m.y + 46, 8, 20, 3, flat("#5a4030")),
+        );
+      }
+      // chaumière et sa cheminée (fumée côté client)
+      const hut = anchors?.smokes?.[1];
+      if (hut) {
+        out.push(
+          p.rect(hut.x - 30, hut.y + 26, 44, 34, 0, flat("#cdbb98")),
+          p.path(
+            `M${hut.x - 36} ${hut.y + 28} L${hut.x - 8} ${hut.y + 6} L${hut.x + 20} ${hut.y + 28} Z`,
+            flat("#b08a4a"),
+          ),
+          p.rect(hut.x - 3, hut.y, 7, 16, 0, flat("#7a6a5a")),
+        );
+      }
       for (let i = 0; i < 26; i++)
         out.push(
           tree(p, r() * BG.w, 565 + r() * 20, 1 + r() * 0.8, i % 3 ? "#4f8a3e" : "#3f7a36", C.wood),
@@ -336,21 +548,17 @@ const THEMES: Record<string, Theme> = {
     near: "#7a8a44",
     ground: "#76583a",
     groundTop: "#9aa24a",
-    sky: (p, r) => {
-      const out: string[] = [];
-      // montgolfière
-      const x = BG.w * 0.7;
-      out.push(
-        p.circle(x, 150, 26, { fill: "#c9553e" }),
-        p.path(`M${x - 26} 152 Q${x} 196 ${x + 26} 152`, { fill: "#e8c060", line: 0.8 }),
-        p.line(x - 8, 180, x - 5, 194, 0.8, "#4a3a2a"),
-        p.line(x + 8, 180, x + 5, 194, 0.8, "#4a3a2a"),
-        p.rect(x - 6, 194, 12, 8, 1.5, { fill: C.wood }),
-      );
-      for (let i = 0; i < 6; i++)
-        out.push(bird(p, 100 + r() * (BG.w - 200), 90 + r() * 140, 0.7 + r() * 0.5, "#6a4a3a"));
-      return out.join("");
-    },
+    farAmp: 120,
+    backdrop: (p) =>
+      (
+        [
+          [260, 170, 300],
+          [760, 220, 320],
+          [1320, 190, 300],
+        ] as const
+      )
+        .map(([x, h, w], k) => mountain(p, x, 500, h, w, k % 2 ? "#d2b496" : "#c7a88a", 21 + k))
+        .join(""),
     fore: (p, r) => {
       const out: string[] = [];
       // rangs de vigne
@@ -395,26 +603,22 @@ const THEMES: Record<string, Theme> = {
     },
     props: (p, r) => {
       const out: string[] = [];
-      for (const x of [300, 860, 1480]) {
-        const y = 470;
+      // moulins à vent : tour et toit (les ailes tournent côté client)
+      for (const m of SCENERY_ANCHORS.renaissance?.windmills ?? []) {
+        const x = m.x;
+        const y = m.y + 66;
         out.push(
           p.path(
-            `M${x - 14} ${y} L${x - 9} ${y - 70} L${x + 9} ${y - 70} L${x + 14} ${y} Z`,
+            `M${x - 15} ${y} L${x - 9} ${y - 70} L${x + 9} ${y - 70} L${x + 15} ${y} Z`,
             flat("#b08a6a"),
           ),
+          p.path(
+            `M${x - 15} ${y} L${x - 9} ${y - 70} L${x - 2} ${y - 70} L${x - 4} ${y} Z`,
+            flat(light("#b08a6a", 0.2)),
+          ),
+          p.path(`M${x - 12} ${y - 70} L${x} ${y - 86} L${x + 12} ${y - 70} Z`, flat("#8a5a4a")),
+          p.rect(x - 3.5, y - 18, 7, 18, 3, flat("#5a4030")),
         );
-        out.push(
-          p.path(`M${x - 11} ${y - 70} L${x} ${y - 84} L${x + 11} ${y - 70} Z`, flat("#8a5a4a")),
-        );
-        for (let k = 0; k < 4; k++) {
-          const a = (k * Math.PI) / 2 + 0.4;
-          out.push(
-            p.path(
-              `M${x} ${y - 66} L${x + Math.cos(a) * 46} ${y - 66 + Math.sin(a) * 46} L${x + Math.cos(a + 0.18) * 46} ${y - 66 + Math.sin(a + 0.18) * 46} Z`,
-              flat("#e9d8b8"),
-            ),
-          );
-        }
       }
       for (let i = 0; i < 9; i++) {
         const x = 150 + r() * (BG.w - 300);
@@ -438,20 +642,6 @@ const THEMES: Record<string, Theme> = {
     near: "#5a5e4a",
     ground: "#5a5048",
     groundTop: "#7a7a52",
-    sky: (p, r) => {
-      const out: string[] = [];
-      // hélicoptère lointain
-      const x = BG.w * 0.62;
-      const y = 120;
-      out.push(
-        p.ellipse(x, y, 18, 7, flat("#3a4048", 0.8)),
-        p.rect(x + 12, y - 2, 24, 3, 1, flat("#3a4048", 0.8)),
-        p.line(x - 22, y - 10, x + 22, y - 10, 1.6, "#3a4048"),
-        p.line(x, y - 7, x, y - 10, 1.6, "#3a4048"),
-      );
-      for (let i = 0; i < 5; i++) out.push(bird(p, r() * BG.w, 80 + r() * 100, 0.6, "#3a3a3a"));
-      return out.join("");
-    },
     fore: (p, r) => {
       const out: string[] = [];
       // poteaux électriques et câbles
@@ -532,10 +722,12 @@ const THEMES: Record<string, Theme> = {
             if (r() < 0.25) out.push(p.rect(wx, wy, 8, 10, 0, flat("#f4d58a", 0.6)));
         x += w + 10 + r() * 40;
       }
-      for (let i = 0; i < 5; i++) {
-        const sx = r() * BG.w;
-        for (let k = 0; k < 5; k++)
-          out.push(p.circle(sx + k * 18, 470 - k * 40, 24 + k * 10, flat("#4a4a4a", 0.22)));
+      // foyers d'incendie au pied des colonnes de fumée (la fumée est animée côté client)
+      for (const f of SCENERY_ANCHORS.modern?.smokes ?? []) {
+        out.push(
+          p.ellipse(f.x, f.y + 6, 22, 7, flat("#ff7a2a", 0.35)),
+          p.ellipse(f.x, f.y + 4, 10, 4, flat("#ffd27a", 0.6)),
+        );
       }
       for (let i = 0; i < 10; i++) {
         const sx = r() * BG.w;
@@ -557,7 +749,7 @@ const THEMES: Record<string, Theme> = {
     near: "#3a3a5a",
     ground: "#2c2f40",
     groundTop: "#4a5a7a",
-    sky: (p, r) => {
+    sky: (p) => {
       const out: string[] = [];
       // aurore
       const aur = p.defs.gradient("aurora", [
@@ -571,16 +763,6 @@ const THEMES: Record<string, Theme> = {
           flat(aur),
         ),
       );
-      // véhicules volants (traînées)
-      for (let i = 0; i < 8; i++) {
-        const x = r() * BG.w;
-        const y = 240 + r() * 160;
-        const c = r() < 0.5 ? C.glow : C.glowHot;
-        out.push(
-          p.rect(x, y, 40 + r() * 40, 1.6, 0.8, flat(c, 0.5)),
-          p.rect(x + 40, y - 1.4, 8, 4, 2, flat("#e6ebf1", 0.9)),
-        );
-      }
       return out.join("");
     },
     fore: (p, r) => {
@@ -648,6 +830,18 @@ const THEMES: Record<string, Theme> = {
           );
         x += w + 20 + r() * 50;
       }
+      // grandes antennes : leur balise clignote côté client
+      for (const b of SCENERY_ANCHORS.future?.beacons ?? []) {
+        out.push(
+          p.path(
+            `M${b.x - 10} 530 L${b.x - 2} ${b.y + 6} L${b.x + 2} ${b.y + 6} L${b.x + 10} 530 Z`,
+            flat("#241f4c"),
+          ),
+          p.line(b.x, b.y + 6, b.x, b.y, 1.6, "#241f4c"),
+        );
+        for (let y = b.y + 60; y < 520; y += 70)
+          out.push(p.rect(b.x - 6, y, 12, 2, 1, flat(C.glow, 0.5)));
+      }
       return out.join("");
     },
   },
@@ -681,10 +875,17 @@ function draw(theme: Theme, seed: number): { defs: Defs; body: string } {
     p.circle(BG.w * 0.32, 170, 46, flat(theme.sun)),
   );
   parts.push(rays(p, BG.w * 0.32, 170, theme.sun));
-  for (let i = 0; i < 7; i++)
-    parts.push(cloud(p, r() * BG.w, 60 + r() * 150, 0.7 + r() * 0.8, light(theme.skyLow, 0.35)));
   if (theme.sky) parts.push(theme.sky(p, r));
-  parts.push(p.path(ridge(470, 170, 0.0026, seed, 18), flat(theme.far)));
+  if (theme.backdrop) {
+    parts.push(theme.backdrop(p, r));
+    // voile de brume sur l'arrière-plan : il recule derrière la crête lointaine
+    const veil = defs.gradient(`veil${seed}`, [
+      [0, theme.skyLow, 0],
+      [1, theme.skyLow, 0.35],
+    ]);
+    parts.push(`<rect x="0" y="150" width="${BG.w}" height="${BG.ground - 150}" fill="${veil}"/>`);
+  }
+  parts.push(p.path(ridge(470, theme.farAmp ?? 170, 0.0026, seed, 18), flat(theme.far)));
   const propsBack = theme.props(p, r);
   parts.push(p.path(ridge(540, 110, 0.0043, seed + 2), flat(mixColor(theme.far, theme.mid, 0.6))));
   parts.push(propsBack);
