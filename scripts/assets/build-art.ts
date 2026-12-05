@@ -9,7 +9,7 @@
  * Les fichiers produits sont committés. Galerie : test-results/assets/art.html.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { relative, resolve } from "node:path";
 import { backgroundArts } from "./art/backgrounds";
 import { baseArts } from "./art/bases";
 import { composeImage, composeSheet, Rasterizer } from "./art/sheet";
@@ -34,7 +34,7 @@ function out(folder: string, name: string, data: Buffer | string): string {
   writeFileSync(file, data);
   if (typeof data !== "string") {
     gallery.push(
-      `<figure><img src="${file}"><figcaption>${folder}/${name} (${(data.length / 1024).toFixed(0)} Ko)</figcaption></figure>`,
+      `<figure><img src="${relative(previewDir, file)}"><figcaption>${folder}/${name} (${(data.length / 1024).toFixed(0)} Ko)</figcaption></figure>`,
     );
     console.log(`${folder}/${name}  ${(data.length / 1024).toFixed(0)} Ko`);
   }

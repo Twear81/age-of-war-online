@@ -10,7 +10,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { SR, toWav } from "./audio/dsp";
 import { SOUNDS } from "./audio/sounds";
 
@@ -46,7 +46,7 @@ try {
       `${key.padEnd(30)} ${dur.toFixed(2)} s  pic ${peak.toFixed(2)}  RMS ${rmsDb.toFixed(1)} dB`,
     );
     rows.push(
-      `<tr><td>${key}</td><td>${dur.toFixed(2)} s</td><td><audio controls preload="none" src="${join(outDir, `${key}.ogg`)}"></audio></td></tr>`,
+      `<tr><td>${key}</td><td>${dur.toFixed(2)} s</td><td><audio controls preload="none" src="${relative(previewDir, join(outDir, `${key}.ogg`))}"></audio></td></tr>`,
     );
   }
   writeFileSync(
