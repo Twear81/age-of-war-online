@@ -1,9 +1,10 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { defineRoom, defineServer } from "@colyseus/core";
+import { defineRoom, defineServer, matchMaker } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
 import express from "express";
 import { config } from "./config";
+import { listOpenRooms } from "./lobby";
 import { GameRoom } from "./rooms/GameRoom";
 
 export const ROOM_NAME = "game";
@@ -32,6 +33,12 @@ export function createServer(options: { clientDist?: string } = {}) {
     express: (app) => {
       app.get("/healthz", (_req, res) => {
         res.json({ status: "ok" });
+      });
+      // Parties en attente d'un adversaire (menu du client, rafraîchi toutes les quelques secondes).
+      app.get("/api/rooms", async (_req, res) => {
+        const rooms = await matchMaker.query({ name: ROOM_NAME });
+        res.setHeader("Cache-Control", "no-store");
+        res.json({ rooms: listOpenRooms(rooms, Date.now()) });
       });
       const dist = clientDist ? resolve(clientDist) : "";
       if (dist && existsSync(dist)) {

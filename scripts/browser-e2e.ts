@@ -134,8 +134,12 @@ async function main(): Promise<void> {
 
     // --- L'invité rejoint
     const guest = await openPlayer(browser, "Invité", errors);
-    await guest.getByLabel("Code du salon").fill(code);
-    await guest.getByRole("button", { name: "Rejoindre" }).click();
+    // La partie de l'hôte apparaît dans la liste des parties en attente, avec son pseudo.
+    const entry = guest.getByTestId(`lobby-${code}`);
+    await entry.waitFor({ timeout: 8_000 });
+    assert((await entry.textContent())?.includes("Hôte"), "partie de l'hôte listée dans le menu");
+    await guest.screenshot({ path: resolve(shots, "02b-lobby.png") });
+    await entry.getByRole("button", { name: "Rejoindre" }).click();
     await host.getByTestId("countdown").waitFor({ timeout: 10_000 });
     assert(true, "compte à rebours affiché chez l'hôte");
     await host.screenshot({ path: resolve(shots, "03-countdown.png") });

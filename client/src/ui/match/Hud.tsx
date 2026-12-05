@@ -68,7 +68,11 @@ function ResourcePanel({ me, foe, seat }: { me: RemotePlayer; foe: RemotePlayer;
         <small>{next ? `Prochain âge : ${next.name}` : "Dernier âge atteint"}</small>
       </div>
       <div class="bases">
-        <BaseLine label="Votre base" hp={me.baseHp} max={age.baseMaxHp} />
+        <BaseLine
+          label={me.name ? `Vous (${me.name})` : "Votre base"}
+          hp={me.baseHp}
+          max={age.baseMaxHp}
+        />
         <BaseLine
           label={`${foe.name || "Adversaire"} · ${foeAge.name}`}
           hp={foe.baseHp}

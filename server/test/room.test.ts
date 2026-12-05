@@ -57,6 +57,19 @@ describe("salon privé par code", () => {
     await expect(colyseus.sdk.join(ROOM_NAME, {})).rejects.toThrow();
   });
 
+  it("apparaît dans la liste des parties en attente, puis en disparaît quand elle est pleine", async () => {
+    const host = await colyseus.sdk.create(ROOM_NAME, { name: "Alice" });
+    const list = async () =>
+      ((await colyseus.http.get("/api/rooms")).data as { rooms: { code: string; host: string }[] })
+        .rooms;
+    expect(await list()).toContainEqual(
+      expect.objectContaining({ code: host.roomId, host: "Alice" }),
+    );
+    await colyseus.sdk.joinById(host.roomId, { name: "Bob" });
+    await new Promise((r) => setTimeout(r, 50));
+    expect((await list()).map((r) => r.code)).not.toContain(host.roomId);
+  });
+
   it("démarre un compte à rebours de 3 s quand le second joueur rejoint avec le code", async () => {
     const host = await colyseus.sdk.create(ROOM_NAME, {});
     const room = colyseus.getRoomById<GameRoom>(host.roomId);

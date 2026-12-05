@@ -10,6 +10,7 @@ import {
 } from "@aow/shared";
 import { type Client, CloseCode, Room } from "@colyseus/core";
 import { config } from "../config";
+import type { LobbyMetadata } from "../lobby";
 import { randomRoomCode } from "../roomCode";
 import { GameStateSchema, PlayerSchema } from "../schema";
 import { syncState } from "../sync";
@@ -38,6 +39,8 @@ export class GameRoom extends Room<{ state: GameStateSchema }> {
   reconnectSeconds = config.reconnectSeconds;
 
   private sim: GameState = createGame();
+  /** Instant de création (horloge murale), pour l'ancienneté affichée dans le menu. */
+  private readonly createdAt = Date.now();
   /** Instant (horloge du salon, ms) de la déconnexion de chaque siège. */
   private disconnectedAt = new Map<PlayerIndex, number>();
 
@@ -74,6 +77,7 @@ export class GameRoom extends Room<{ state: GameStateSchema }> {
     player.rematch = false;
     client.send("welcome", { player: seat, code: this.roomId });
     this.startCountdownIfReady();
+    this.publishLobby();
   }
 
   override onDrop(client: Client): void {
@@ -111,6 +115,7 @@ export class GameRoom extends Room<{ state: GameStateSchema }> {
       this.endGame();
     } else if (phase === "waiting") {
       this.state.players[seat] = new PlayerSchema();
+      this.publishLobby();
       return;
     }
 
@@ -203,11 +208,20 @@ export class GameRoom extends Room<{ state: GameStateSchema }> {
     this.state.countdown = BALANCE.countdownSeconds;
     this.state.phase = "countdown";
     this.broadcast("countdown", { seconds: BALANCE.countdownSeconds });
+    this.publishLobby();
+  }
+
+  /** Métadonnées lues par `GET /api/rooms` : la partie n'est listée que tant qu'elle attend. */
+  private publishLobby(): void {
+    const host = this.state.players.find((p) => p.occupied)?.name ?? "";
+    const metadata: LobbyMetadata = { phase: this.phase, host, createdAt: this.createdAt };
+    void this.setMetadata(metadata);
   }
 
   private endGame(): void {
     syncState(this.sim, this.state);
     this.state.phase = "ended";
+    this.publishLobby();
     this.state.winner = this.sim.winner ?? -1;
     this.state.endReason = this.sim.endReason ?? "";
     for (const p of this.state.players) p.rematch = false;
