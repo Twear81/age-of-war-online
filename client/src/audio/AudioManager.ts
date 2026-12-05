@@ -18,21 +18,28 @@ export const SFX = {
   turretBuild: "turret-build",
   turretSell: "turret-sell",
   special: "special",
+  specialHit: "special-hit",
   victory: "victory",
   defeat: "defeat",
   reject: "reject",
 } as const;
 export type SfxId = (typeof SFX)[keyof typeof SFX];
 
-/** Une attaque spéciale peut avoir son propre son : `sfx/special-<specialId>`, sinon `sfx/special`. */
-export function specialSfx(specialId: string): string {
-  return `special-${specialId}`;
-}
-
 /** Intervalle minimal entre deux lectures d'un même bruitage (évite la saturation en bataille). */
 const MIN_INTERVAL_MS = 70;
 /** Nombre maximal d'instances simultanées d'un même bruitage. */
 const MAX_VOICES = 4;
+/** Variation aléatoire de vitesse de lecture (±5 %) : purement cosmétique, hors simulation. */
+const PITCH_VARIATION = 0.05;
+
+export interface PlayOptions {
+  /** Multiplicateur de volume (0–1), ex. atténuation hors écran. */
+  volume?: number;
+  /** Panoramique stéréo, -1 (gauche) à 1 (droite). */
+  pan?: number;
+  /** false : pas de variation de hauteur (jingles, interface). */
+  vary?: boolean;
+}
 
 /**
  * Musique et bruitages d'une partie, branchés sur le gestionnaire de sons de Phaser
@@ -69,21 +76,26 @@ export class AudioManager {
     this.music = null;
   }
 
-  /** Joue un bruitage ; `fallback` est essayé si la variante demandée n'existe pas. */
-  play(id: string, fallback?: string): void {
-    const volume = effectiveVolume("sfx");
+  /**
+   * Joue le premier bruitage présent parmi `candidates` (du plus précis au plus général).
+   * Chaque lecture varie légèrement en hauteur pour éviter l'effet « répétitif ».
+   */
+  play(candidates: string | readonly string[], options: PlayOptions = {}): void {
+    const volume = effectiveVolume("sfx") * (options.volume ?? 1);
     if (volume <= 0) return;
-    let key = assetKey.sfx(id);
-    if (!this.has(key)) {
-      if (!fallback) return;
-      key = assetKey.sfx(fallback);
-      if (!this.has(key)) return;
-    }
+    const list = typeof candidates === "string" ? [candidates] : candidates;
+    const key = list.map((id) => assetKey.sfx(id)).find((k) => this.has(k));
+    if (!key) return;
     const now = performance.now();
     if (now - (this.lastPlayed.get(key) ?? 0) < MIN_INTERVAL_MS) return;
     if ((this.voices.get(key) ?? 0) >= MAX_VOICES) return;
     this.lastPlayed.set(key, now);
-    const instance = this.sound.add(key, { volume });
+    const variation = options.vary === false ? 0 : PITCH_VARIATION;
+    const instance = this.sound.add(key, {
+      volume,
+      pan: options.pan ?? 0,
+      rate: 1 + (Math.random() * 2 - 1) * variation,
+    });
     this.voices.set(key, (this.voices.get(key) ?? 0) + 1);
     instance.once("complete", () => {
       this.voices.set(key, Math.max(0, (this.voices.get(key) ?? 1) - 1));

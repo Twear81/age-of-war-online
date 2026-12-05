@@ -112,6 +112,10 @@ export class BattleUnitView implements UnitView {
     return { obj, h };
   }
 
+  get unitId(): string {
+    return this.def.id;
+  }
+
   get x(): number {
     return this.root.x;
   }

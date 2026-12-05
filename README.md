@@ -34,6 +34,7 @@ Ouvrez deux onglets sur `http://localhost:5173` : « Créer une partie » dans l
 | `npm start`                       | Serveur de production : client statique + WebSocket sur le port 2567                          |
 | `npm run e2e`                     | Lance un serveur, deux bots jouent une partie complète jusqu'à la victoire                    |
 | `npm run e2e:browser`             | Après `npm run build` : deux vrais onglets Chromium (Playwright) jouent et vérifient le rendu |
+| `npm run assets:sfx`              | Régénère les bruitages (synthèse audio maison, ffmpeg requis)              |
 
 ## Comment jouer
 

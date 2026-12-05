@@ -4,7 +4,8 @@ import Phaser from "phaser";
 import type { MatchSession } from "../app/session";
 import { cameraInput, cameraScroll } from "../app/store";
 import { queueAssets } from "../assets/manifest";
-import { AudioManager, SFX, specialSfx } from "../audio/AudioManager";
+import { AudioManager, SFX } from "../audio/AudioManager";
+import { sfxCandidates, spatialize, turretSfx, unitSfx } from "../audio/sfxKeys";
 import { InterpolationBuffer } from "../net/interpolation";
 import type { RemoteState } from "../net/types";
 import { VIEW_WIDTH, WORLD_WIDTH, worldX } from "../render/layout";
@@ -63,6 +64,14 @@ export class BattleScene extends Phaser.Scene {
         this.recordSnapshot();
       }),
     );
+    let rejections = this.session.rejections.peek();
+    this.cleanups.push(
+      effect(() => {
+        const count = this.session.rejections.value;
+        if (count !== rejections) this.audio.play(SFX.reject, { vary: false });
+        rejections = count;
+      }),
+    );
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.teardown());
     this.events.once(Phaser.Scenes.Events.DESTROY, () => this.teardown());
   }
@@ -88,7 +97,7 @@ export class BattleScene extends Phaser.Scene {
     for (const e of events) {
       switch (e.type) {
         case "spawn":
-          if (e.owner === seat) this.audio.play(SFX.spawn);
+          if (e.owner === seat) this.audio.play(SFX.spawn, this.at(this.bases[e.owner].x));
           break;
         case "attack": {
           const color = playerColor(e.owner);
@@ -106,7 +115,7 @@ export class BattleScene extends Phaser.Scene {
               assetId: turretId,
               big: true,
             });
-            this.audio.play(SFX.turretShot, SFX.shot);
+            this.audio.play(turretSfx(SFX.turretShot, turretId), this.at(muzzle.x));
           } else {
             const view = this.units.get(e.attackerId);
             view?.attack();
@@ -118,9 +127,12 @@ export class BattleScene extends Phaser.Scene {
                 color,
                 assetId: unitId,
               });
-              this.audio.play(SFX.shot);
+              this.audio.play(unitSfx(SFX.shot, unitId), this.at(view?.x ?? worldX(e.fromX)));
             } else {
-              this.audio.play(SFX.melee);
+              this.audio.play(
+                unitSfx(SFX.melee, view?.unitId),
+                this.at(view?.x ?? worldX(e.fromX)),
+              );
             }
           }
           break;
@@ -132,7 +144,7 @@ export class BattleScene extends Phaser.Scene {
             this.effects.damageNumber(base.x, e.amount, 0xffd166, true);
             if (e.owner === seat) {
               this.cameras.main.shake(80, 0.002);
-              this.audio.play(SFX.baseHit);
+              this.audio.play(SFX.baseHit, this.at(base.x));
             }
           } else {
             const view = this.units.get(e.targetId);
@@ -145,6 +157,7 @@ export class BattleScene extends Phaser.Scene {
         }
         case "death": {
           const view = this.units.get(e.unitId);
+          if (view) this.audio.play(unitSfx(SFX.death, view.unitId), this.at(view.x));
           if (view) {
             view.die();
             this.units.delete(e.unitId);
@@ -152,34 +165,44 @@ export class BattleScene extends Phaser.Scene {
           this.dead.add(e.unitId);
           this.buffer.remove(e.unitId);
           this.cameras.main.shake(90, 0.0025);
-          this.audio.play(SFX.death);
           break;
         }
         case "evolve": {
           const who = e.player === seat ? "Vous passez" : "L'adversaire passe";
           this.session.toast(`${who} à l'âge : ${AGES[e.age]?.name ?? "?"} !`, toneOf(e.player));
           this.effects.evolve(this.bases[e.player].x, playerColor(e.player));
-          this.audio.play(SFX.evolve);
+          this.audio.play(SFX.evolve, { vary: false });
           break;
         }
         case "special": {
           this.effects.specialStart(e.specialId, worldX(e.fromX), worldX(e.toX));
-          this.audio.play(specialSfx(e.specialId), SFX.special);
+          this.audio.play(sfxCandidates(SFX.special, e.specialId), { vary: false });
           if (e.player !== seat) this.session.toast("Attaque spéciale adverse !", "danger");
           break;
         }
         case "specialPulse":
           this.effects.specialPulse(e.specialId, worldX(e.fromX), worldX(e.toX));
+          this.audio.play(
+            sfxCandidates(SFX.specialHit, e.specialId),
+            this.at(worldX((e.fromX + e.toX) / 2)),
+          );
           break;
         case "turret":
           if (e.player === seat) this.audio.play(e.turretId ? SFX.turretBuild : SFX.turretSell);
           break;
         case "gameOver":
           this.audio.stopMusic();
-          if (e.winner !== null) this.audio.play(e.winner === seat ? SFX.victory : SFX.defeat);
+          if (e.winner !== null)
+            this.audio.play(e.winner === seat ? SFX.victory : SFX.defeat, { vary: false });
           break;
       }
     }
+  }
+
+  /** Volume et panoramique d'un son émis en `x` (monde), selon la caméra. */
+  private at(x: number): { volume: number; pan: number } {
+    const cam = this.cameras.main;
+    return spatialize(x, cam.scrollX + VIEW_WIDTH / 2, VIEW_WIDTH / 2);
   }
 
   // ── Boucle de rendu ────────────────────────────────────────────

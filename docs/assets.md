@@ -64,23 +64,40 @@ préférences mémorisées dans le navigateur.
 
 ### Bruitages (`sfx/`)
 
-| Clé                    | Déclencheur                                                     |
-| ---------------------- | --------------------------------------------------------------- |
-| `spawn`                | une unité sort de la base                                       |
-| `hit-melee`            | coup au corps à corps                                           |
-| `shot`                 | tir d'une unité à distance                                      |
-| `turret-shot`          | tir de tourelle                                                 |
-| `death`                | mort d'une unité                                                |
-| `base-hit`             | une base est touchée                                            |
-| `evolve`               | passage à l'âge suivant                                         |
-| `turret-build`         | tourelle posée                                                  |
-| `turret-sell`          | tourelle revendue                                               |
-| `special`              | attaque spéciale (son générique)                                |
-| `special-<idSpéciale>` | attaque spéciale précise, prioritaire (ex. `special-airStrike`) |
-| `victory` / `defeat`   | fin de partie                                                   |
-| `reject`               | commande refusée (or insuffisant…)                              |
+Les bruitages fournis sont **générés par synthèse** (`npm run assets:sfx`, recettes dans
+`scripts/assets/audio/sounds.ts`) : originaux, libres de droits, régénérables à l'identique (ffmpeg requis
+pour l'encodage). Écoute rapide : `test-results/assets/sounds.html` après génération.
 
-Les sons fréquents sont limités automatiquement (4 voix max par son, 70 ms minimum entre deux déclenchements).
+| Clé                         | Déclencheur                                                        |
+| --------------------------- | ------------------------------------------------------------------ |
+| `spawn`                     | une de vos unités sort de la base                                  |
+| `hit-melee`                 | coup au corps à corps                                              |
+| `shot`                      | tir d'une unité à distance                                         |
+| `turret-shot`               | tir de tourelle                                                    |
+| `death`                     | mort d'une unité                                                   |
+| `base-hit`                  | votre base est touchée                                             |
+| `evolve`                    | passage à l'âge suivant                                            |
+| `turret-build`              | tourelle posée                                                     |
+| `turret-sell`               | tourelle revendue                                                  |
+| `special` / `special-<id>`  | lancement d'une attaque spéciale (générique / précise)             |
+| `special-hit` / `special-hit-<id>` | chaque salve d'une attaque spéciale                         |
+| `victory` / `defeat`        | fin de partie                                                      |
+| `reject`                    | commande refusée (or insuffisant…)                                 |
+
+**Variantes.** `hit-melee`, `shot`, `turret-shot` et `death` se déclinent par unité/tourelle puis par âge ;
+le premier fichier présent est joué : `shot-tank` → `shot-modern` → `shot`. Les variantes fournies :
+
+| Âge           | Matière sonore                                      |
+| ------------- | --------------------------------------------------- |
+| `prehistory`  | bois, pierre, cuir (massue, fronde, catapulte)      |
+| `medieval`    | acier qui résonne, cordes d'arc et d'arbalète       |
+| `renaissance` | rapière, poudre noire (mousquet, canon)             |
+| `modern`      | coups secs, armes à feu modernes, obusier           |
+| `future`      | lame d'énergie, plasma, canon ionique               |
+
+**Mixage en jeu.** Chaque lecture varie de ±5 % en hauteur (pas de répétition mécanique) ; les sons sont
+atténués et latéralisés (stéréo) selon leur position par rapport à la caméra ; un même son est limité à
+4 voix simultanées et 70 ms entre deux déclenchements.
 
 ## Droits
 
@@ -91,4 +108,5 @@ des fichiers non redistribuables, les monter dans l'image Docker au lieu de les 
 
 ### Crédits
 
-_(aucun asset tiers pour l'instant)_
+- Bruitages : générés par le projet (`scripts/assets/`), même licence que le code.
+- Aucun asset tiers pour l'instant.
