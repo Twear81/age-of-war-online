@@ -12,6 +12,11 @@ export const WORLD_WIDTH = BALANCE.fieldWidth;
 
 /** Ligne du sol (px). Au-dessus : le ciel et le HUD ; en dessous : la mini-carte. */
 export const GROUND_Y = 590;
+/**
+ * Résolution des images fournies : pixels par unité de monde. Les sprites, tourelles et bases sont
+ * affichés à l'échelle 1 / ASSET_RESOLUTION (voir docs/assets.md), sans recadrage.
+ */
+export const ASSET_RESOLUTION = 3;
 
 /** Hauteur d'une tour de base. */
 export const BASE_HEIGHT = 170;

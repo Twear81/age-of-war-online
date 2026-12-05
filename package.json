@@ -23,7 +23,8 @@
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p scripts/tsconfig.json --noEmit",
     "e2e": "tsx scripts/e2e.ts",
     "e2e:browser": "tsx scripts/browser-e2e.ts",
-    "assets:sfx": "tsx scripts/assets/build-sfx.ts"
+    "assets:sfx": "tsx scripts/assets/build-sfx.ts",
+    "assets:art": "tsx scripts/assets/build-art.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",

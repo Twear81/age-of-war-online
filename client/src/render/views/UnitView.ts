@@ -2,13 +2,14 @@ import { getUnitDef, type UnitDef } from "@aow/shared";
 import Phaser from "phaser";
 import { assetKey } from "../../assets/resolve";
 import type { RemoteUnit } from "../../net/types";
-import { GROUND_Y, worldX } from "../layout";
+import { ASSET_RESOLUTION, GROUND_Y, worldX } from "../layout";
 import { ageColor, hpColor, playerColor } from "../palette";
 import type { UnitView } from "../types";
 
 const HP_BAR_HEIGHT = 4;
 /** Hauteur d'affichage d'un sprite d'unité, en multiple de sa largeur au sol. */
 const SPRITE_HEIGHT_RATIO = 1.6;
+const FLASH_MS = 70;
 
 type Body =
   | { kind: "shape"; obj: Phaser.GameObjects.Shape; baseY: number }
@@ -29,6 +30,7 @@ export class BattleUnitView implements UnitView {
   private readonly height: number;
   private walkTween: Phaser.Tweens.Tween | null = null;
   private currentAnim = "";
+  private oneShot = false;
   private dying = false;
 
   constructor(
@@ -48,7 +50,7 @@ export class BattleUnitView implements UnitView {
     if (scene.textures.exists(key)) {
       const sprite = scene.add.sprite(0, 0, key).setOrigin(0.5, 1);
       const targetH = w * SPRITE_HEIGHT_RATIO;
-      sprite.setScale(targetH / Math.max(1, sprite.height));
+      sprite.setScale(1 / ASSET_RESOLUTION);
       sprite.setFlipX(this.dir < 0); // les planches regardent vers la droite
       let animated = false;
       try {
@@ -133,7 +135,9 @@ export class BattleUnitView implements UnitView {
   setAction(action: RemoteUnit["action"]): void {
     if (this.dying) return;
     if (this.body.kind === "sprite" && this.body.animated) {
-      this.playAnim(action === "walk" ? "walk" : action === "attack" ? "idle" : "idle");
+      // Une attaque en cours (animation unique) n'est pas interrompue par l'attente.
+      if (this.oneShot && action !== "walk") return;
+      this.playAnim(action === "walk" ? "walk" : "idle");
       return;
     }
     const obj = this.body.obj;
@@ -159,23 +163,33 @@ export class BattleUnitView implements UnitView {
     if (sprite.anims.get(tag) === undefined) return;
     if (!once && this.currentAnim === tag) return;
     this.currentAnim = tag;
+    this.oneShot = once;
     sprite.play({ key: tag, repeat: once ? 0 : -1 });
-    if (once) sprite.once("animationcomplete", () => (this.currentAnim = ""));
+    if (once)
+      sprite.once("animationcomplete", () => {
+        this.currentAnim = "";
+        this.oneShot = false;
+      });
   }
 
   flash(): void {
     if (this.dying) return;
-    const obj = this.body.obj;
     if (this.body.kind === "shape") {
       const shape = this.body.obj;
       const color = shape.fillColor;
       shape.fillColor = 0xffffff;
-      this.scene.time.delayedCall(70, () => {
+      this.scene.time.delayedCall(FLASH_MS, () => {
         if (!this.dying) shape.fillColor = color;
       });
     } else {
-      obj.setAlpha(0.45);
-      this.scene.time.delayedCall(70, () => obj.setAlpha(1));
+      // Éclair blanc : teinte « remplissage » le temps d'un coup.
+      const sprite = this.body.obj;
+      sprite.tintMode = Phaser.TintModes.FILL;
+      sprite.setTint(0xffffff);
+      this.scene.time.delayedCall(FLASH_MS, () => {
+        sprite.clearTint();
+        sprite.tintMode = Phaser.TintModes.MULTIPLY;
+      });
     }
   }
 

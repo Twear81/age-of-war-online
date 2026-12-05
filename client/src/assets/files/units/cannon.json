@@ -1,0 +1,573 @@
+{
+ "frames": [
+  {
+   "filename": "walk 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "sourceSize": {
+    "w": 300,
+    "h": 156
+   },
+   "duration": 85
+  },
+  {
+   "filename": "walk 1",
+   "frame": {
+    "x": 300,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "sourceSize": {
+    "w": 300,
+    "h": 156
+   },
+   "duration": 85
+  },
+  {
+   "filename": "walk 2",
+   "frame": {
+    "x": 600,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "sourceSize": {
+    "w": 300,
+    "h": 156
+   },
+   "duration": 85
+  },
+  {
+   "filename": "walk 3",
+   "frame": {
+    "x": 900,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "sourceSize": {
+    "w": 300,
+    "h": 156
+   },
+   "duration": 85
+  },
+  {
+   "filename": "walk 4",
+   "frame": {
+    "x": 1200,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "sourceSize": {
+    "w": 300,
+    "h": 156
+   },
+   "duration": 85
+  },
+  {
+   "filename": "walk 5",
+   "frame": {
+    "x": 1500,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "sourceSize": {
+    "w": 300,
+    "h": 156
+   },
+   "duration": 85
+  },
+  {
+   "filename": "walk 6",
+   "frame": {
+    "x": 1800,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "sourceSize": {
+    "w": 300,
+    "h": 156
+   },
+   "duration": 85
+  },
+  {
+   "filename": "walk 7",
+   "frame": {
+    "x": 2100,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "sourceSize": {
+    "w": 300,
+    "h": 156
+   },
+   "duration": 85
+  },
+  {
+   "filename": "idle 8",
+   "frame": {
+    "x": 0,
+    "y": 156,
+    "w": 300,
+    "h": 156
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "sourceSize": {
+    "w": 300,
+    "h": 156
+   },
+   "duration": 170
+  },
+  {
+   "filename": "idle 9",
+   "frame": {
+    "x": 300,
+    "y": 156,
+    "w": 300,
+    "h": 156
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "sourceSize": {
+    "w": 300,
+    "h": 156
+   },
+   "duration": 170
+  },
+  {
+   "filename": "idle 10",
+   "frame": {
+    "x": 600,
+    "y": 156,
+    "w": 300,
+    "h": 156
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "sourceSize": {
+    "w": 300,
+    "h": 156
+   },
+   "duration": 170
+  },
+  {
+   "filename": "idle 11",
+   "frame": {
+    "x": 900,
+    "y": 156,
+    "w": 300,
+    "h": 156
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "sourceSize": {
+    "w": 300,
+    "h": 156
+   },
+   "duration": 170
+  },
+  {
+   "filename": "attack 12",
+   "frame": {
+    "x": 1200,
+    "y": 156,
+    "w": 300,
+    "h": 156
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "sourceSize": {
+    "w": 300,
+    "h": 156
+   },
+   "duration": 65
+  },
+  {
+   "filename": "attack 13",
+   "frame": {
+    "x": 1500,
+    "y": 156,
+    "w": 300,
+    "h": 156
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "sourceSize": {
+    "w": 300,
+    "h": 156
+   },
+   "duration": 65
+  },
+  {
+   "filename": "attack 14",
+   "frame": {
+    "x": 1800,
+    "y": 156,
+    "w": 300,
+    "h": 156
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "sourceSize": {
+    "w": 300,
+    "h": 156
+   },
+   "duration": 65
+  },
+  {
+   "filename": "attack 15",
+   "frame": {
+    "x": 2100,
+    "y": 156,
+    "w": 300,
+    "h": 156
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "sourceSize": {
+    "w": 300,
+    "h": 156
+   },
+   "duration": 65
+  },
+  {
+   "filename": "attack 16",
+   "frame": {
+    "x": 0,
+    "y": 312,
+    "w": 300,
+    "h": 156
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "sourceSize": {
+    "w": 300,
+    "h": 156
+   },
+   "duration": 65
+  },
+  {
+   "filename": "attack 17",
+   "frame": {
+    "x": 300,
+    "y": 312,
+    "w": 300,
+    "h": 156
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "sourceSize": {
+    "w": 300,
+    "h": 156
+   },
+   "duration": 65
+  },
+  {
+   "filename": "death 18",
+   "frame": {
+    "x": 600,
+    "y": 312,
+    "w": 300,
+    "h": 156
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "sourceSize": {
+    "w": 300,
+    "h": 156
+   },
+   "duration": 95
+  },
+  {
+   "filename": "death 19",
+   "frame": {
+    "x": 900,
+    "y": 312,
+    "w": 300,
+    "h": 156
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "sourceSize": {
+    "w": 300,
+    "h": 156
+   },
+   "duration": 95
+  },
+  {
+   "filename": "death 20",
+   "frame": {
+    "x": 1200,
+    "y": 312,
+    "w": 300,
+    "h": 156
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "sourceSize": {
+    "w": 300,
+    "h": 156
+   },
+   "duration": 95
+  },
+  {
+   "filename": "death 21",
+   "frame": {
+    "x": 1500,
+    "y": 312,
+    "w": 300,
+    "h": 156
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "sourceSize": {
+    "w": 300,
+    "h": 156
+   },
+   "duration": 95
+  },
+  {
+   "filename": "death 22",
+   "frame": {
+    "x": 1800,
+    "y": 312,
+    "w": 300,
+    "h": 156
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "sourceSize": {
+    "w": 300,
+    "h": 156
+   },
+   "duration": 95
+  },
+  {
+   "filename": "death 23",
+   "frame": {
+    "x": 2100,
+    "y": 312,
+    "w": 300,
+    "h": 156
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 156
+   },
+   "sourceSize": {
+    "w": 300,
+    "h": 156
+   },
+   "duration": 95
+  }
+ ],
+ "meta": {
+  "app": "age-of-war-versus/scripts/assets/art",
+  "version": "1",
+  "image": "cannon.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2400,
+   "h": 468
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "walk",
+    "from": 0,
+    "to": 7,
+    "direction": "forward",
+    "color": "#000000ff"
+   },
+   {
+    "name": "idle",
+    "from": 8,
+    "to": 11,
+    "direction": "forward",
+    "color": "#000000ff"
+   },
+   {
+    "name": "attack",
+    "from": 12,
+    "to": 17,
+    "direction": "forward",
+    "color": "#000000ff"
+   },
+   {
+    "name": "death",
+    "from": 18,
+    "to": 23,
+    "direction": "forward",
+    "color": "#000000ff"
+   }
+  ]
+ }
+}
