@@ -1,8 +1,8 @@
 import { getAgeDef, getSpecialDef, getTurretDef, getUnitDef } from "../data";
 import { BALANCE } from "../data/balance";
-import type { UnitDef } from "../data/types";
-import { baseX, direction, edgeDistance, opponent, spawnX, specialZone } from "./geometry";
-import type { GameEvent, GameState, PlayerIndex, UnitState } from "./types";
+import type { UnitDef, UnitRole } from "../data/types";
+import { baseX, direction, edgeDistance, midField, opponent, spawnX } from "./geometry";
+import type { GameEvent, GameState, PlayerIndex, PlayerState, UnitState } from "./types";
 
 const PLAYERS: readonly PlayerIndex[] = [0, 1];
 
@@ -11,6 +11,13 @@ interface Hit {
   amount: number;
   /** Unité ciblée, ou null si la cible est la base adverse. */
   unit: UnitState | null;
+  /** Coup porté par une unité : lui seul recharge l'attaque spéciale et rapporte de l'or sur la base. */
+  byUnit: boolean;
+}
+
+/** Multiplicateur de dégâts selon les rôles de l'attaquant et de la cible (contres). */
+export function roleMultiplier(attacker: UnitRole, target: UnitRole): number {
+  return BALANCE.roleCounters[attacker]?.[target] ?? 1;
 }
 
 function unitDef(unit: UnitState): UnitDef {
@@ -33,7 +40,8 @@ export function step(state: GameState, dt: number): GameState {
 
   for (const player of PLAYERS) {
     const p = state.players[player];
-    p.gold += getAgeDef(p.age).passiveGoldPerSecond * dt;
+    const bonus = holdsEnemyHalf(state, player) ? 1 + BALANCE.frontIncomeBonus : 1;
+    p.gold += getAgeDef(p.age).passiveGoldPerSecond * bonus * dt;
     advanceProduction(state, player, dt);
   }
 
@@ -61,6 +69,20 @@ export function takeEvents(state: GameState): GameEvent[] {
   return events;
 }
 
+/** Vrai si l'unité la plus avancée du joueur a franchi le milieu du terrain. */
+export function holdsEnemyHalf(state: GameState, player: PlayerIndex): boolean {
+  const dir = direction(player);
+  const mid = midField();
+  return state.units.some((u) => u.owner === player && (u.x - mid) * dir > 0);
+}
+
+/** Nombre d'unités du joueur sur le terrain. */
+export function unitsOnField(state: GameState, player: PlayerIndex): number {
+  let count = 0;
+  for (const u of state.units) if (u.owner === player) count++;
+  return count;
+}
+
 function advanceProduction(state: GameState, player: PlayerIndex, dt: number): void {
   const head = state.players[player].queue[0];
   if (!head) return;
@@ -72,6 +94,8 @@ function advanceProduction(state: GameState, player: PlayerIndex, dt: number): v
     state.players[player].queue.shift();
     return;
   }
+  // Terrain plein : l'unité prête attend qu'une place se libère.
+  if (unitsOnField(state, player) >= BALANCE.maxUnitsOnField) return;
   const x = spawnX(player);
   // L'unité attend si un allié occupe encore le point d'apparition.
   const blocked = state.units.some(
@@ -133,7 +157,13 @@ function resolveAttacks(state: GameState): Hit[] {
     if (unit.cooldown > 0) continue;
 
     unit.cooldown = def.attackCooldown;
-    hits.push({ attacker: unit.owner, amount: def.damage, unit: target });
+    if (!target) {
+      hits.push({ attacker: unit.owner, amount: def.damage, unit: null, byUnit: true });
+    } else {
+      const amount = Math.round(def.damage * roleMultiplier(def.role, unitDef(target).role));
+      hits.push({ attacker: unit.owner, amount, unit: target, byUnit: true });
+      if (def.role === "heavy") hits.push(...splashHits(state, unit, def, target));
+    }
     state.events.push({
       type: "attack",
       attackerId: unit.id,
@@ -156,7 +186,7 @@ function resolveAttacks(state: GameState): Hit[] {
       const target = nearestEnemyInRange(state, player, x, BALANCE.baseWidth, def.range);
       if (!target) continue;
       turret.cooldown = def.attackCooldown;
-      hits.push({ attacker: player, amount: def.damage, unit: target });
+      hits.push({ attacker: player, amount: def.damage, unit: target, byUnit: false });
       state.events.push({
         type: "attack",
         attackerId: null,
@@ -169,6 +199,24 @@ function resolveAttacks(state: GameState): Hit[] {
     }
   }
 
+  return hits;
+}
+
+/** Éclaboussure d'une unité lourde : une part des dégâts touche les autres ennemis collés à la cible. */
+function splashHits(state: GameState, unit: UnitState, def: UnitDef, target: UnitState): Hit[] {
+  const hits: Hit[] = [];
+  const targetSize = unitDef(target).size;
+  for (const other of state.units) {
+    if (other === target || other.owner === unit.owner || other.hp <= 0) continue;
+    const otherDef = unitDef(other);
+    if (edgeDistance(target.x, targetSize, other.x, otherDef.size) > BALANCE.heavySplashRadius) {
+      continue;
+    }
+    const amount = Math.round(
+      def.damage * BALANCE.heavySplashRatio * roleMultiplier(def.role, otherDef.role),
+    );
+    hits.push({ attacker: unit.owner, amount, unit: other, byUnit: true });
+  }
   return hits;
 }
 
@@ -185,10 +233,10 @@ function resolveSpecials(state: GameState, dt: number): Hit[] {
     }
     special.pulsesLeft -= 1;
     special.nextPulseIn += def.pulseInterval;
-    const [fromX, toX] = specialZone(special.owner, def.reach);
+    const { fromX, toX } = special;
     for (const unit of state.units) {
       if (unit.owner === special.owner || unit.x < fromX || unit.x > toX) continue;
-      hits.push({ attacker: special.owner, amount: def.damagePerPulse, unit });
+      hits.push({ attacker: special.owner, amount: def.damagePerPulse, unit, byUnit: false });
     }
     state.events.push({
       type: "specialPulse",
@@ -214,6 +262,10 @@ function applyHits(state: GameState, hits: Hit[]): void {
       victimState.baseHp -= effective;
       attackerState.xp += effective * BALANCE.xpPerDamageDealt;
       victimState.xp += effective * BALANCE.xpPerDamageTaken;
+      if (hit.byUnit) {
+        attackerState.gold += effective * BALANCE.baseDamageGold;
+        chargeSpecial(attackerState, effective);
+      }
       state.events.push({
         type: "damage",
         target: "base",
@@ -231,6 +283,7 @@ function applyHits(state: GameState, hits: Hit[]): void {
     unit.hp -= effective;
     attackerState.xp += effective * BALANCE.xpPerDamageDealt;
     victimState.xp += effective * BALANCE.xpPerDamageTaken;
+    if (hit.byUnit) chargeSpecial(attackerState, effective);
     state.events.push({
       type: "damage",
       target: "unit",
@@ -253,6 +306,17 @@ function applyHits(state: GameState, hits: Hit[]): void {
     }
   }
   state.units = state.units.filter((u) => u.hp > 0);
+}
+
+/** Les dégâts infligés par ses unités rapprochent l'attaque spéciale (recharge complète à `chargeDamage`). */
+function chargeSpecial(player: PlayerState, damage: number): void {
+  if (player.specialCooldown <= 0) return;
+  const def = getSpecialDef(getAgeDef(player.age).special);
+  if (!def) return;
+  player.specialCooldown = Math.max(
+    0,
+    player.specialCooldown - (damage / def.chargeDamage) * def.cooldown,
+  );
 }
 
 /** Les unités qui n'attaquent pas avancent, sans dépasser l'allié de devant ni traverser l'ennemi. */

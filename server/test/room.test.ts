@@ -151,6 +151,8 @@ describe("commandes", () => {
     const { host, room } = await startMatch();
     // biome-ignore lint/complexity/useLiteralKeys: accès volontaire au champ privé `sim` en test
     room["sim"].players[0].gold = 10_000;
+    // biome-ignore lint/complexity/useLiteralKeys: idem, jauge de l'attaque spéciale remplie
+    room["sim"].players[0].specialCooldown = 0;
     host.send("buySlot");
     host.send("buyTurret", { turretId: "rockCatapult", slot: 1 });
     host.send("special");

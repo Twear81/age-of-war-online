@@ -20,7 +20,7 @@ Sources : guides et pages de présentation publics (les détails varient selon l
 | Économie   | Or gagné surtout en tuant ; XP gagnée en combattant                                                        | Or passif (croît avec l'âge) + kills ; XP par dégâts infligés/subis + kills                                          |
 | Évolution  | Bouton « évoluer » quand l'XP suffit ; la base se renforce                                                 | Idem ; XP cumulative, la base gagne la différence de PV                                                              |
 | Tourelles  | Plusieurs types par âge, emplacements supplémentaires achetables sur la tour de la base, revente partielle | 3 tourelles par âge, 1 → 4 emplacements, revente 50 %                                                                |
-| Spécial    | Une attaque spéciale par âge, gratuite, longue recharge, frappe une large zone                             | Idem : 6 vagues sur ~3 s, zone = 1400 unités devant sa base, recharge 60 s                                           |
+| Spécial    | Une attaque spéciale par âge, gratuite, longue recharge, frappe une large zone                             | Variante : 6 vagues sur ~3 s, zone de 600 sur l'ennemi le plus avancé, jauge chargée par les dégâts                  |
 | Fin        | Destruction de la base                                                                                     | Idem + forfait (déconnexion > 30 s) + revanche                                                                       |
 
 ## Interface (disposition retenue)

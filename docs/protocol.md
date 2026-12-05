@@ -83,7 +83,8 @@ GameState
 │   ├─ age: uint8 ; baseHp: float32
 │   ├─ queue: QueueItem[]       { unitId: string, remaining: float32 }
 │   ├─ turrets: TurretSlot[]    { turretId: string } ("" = vide), 1 à 4 emplacements
-│   └─ specialCooldown: float32 secondes avant de pouvoir relancer l'attaque spéciale
+│   └─ specialCooldown: float32 secondes avant de pouvoir relancer l'attaque spéciale (jauge : diminue
+│                    avec le temps et avec les dégâts infligés par ses unités ; vaut 120 en début de partie)
 └─ units: Map<string(id), Unit>
     └─ id: uint32, owner: uint8, unitId: string, x: float32, hp: float32, action: "walk" | "idle" | "attack"
 ```

@@ -1,10 +1,19 @@
-import { AGES, BALANCE, getAgeDef, getSpecialDef, getUnitDef, MAX_AGE } from "@aow/shared";
+import {
+  AGES,
+  BALANCE,
+  direction,
+  getAgeDef,
+  getSpecialDef,
+  getUnitDef,
+  MAX_AGE,
+  midField,
+} from "@aow/shared";
 import { useState } from "preact/hooks";
 import type { MatchSession } from "../../app/session";
 import { openMenu } from "../../app/store";
 import { portraitUrl } from "../../assets/manifest";
-import type { RemotePlayer } from "../../net/types";
-import { fmt, fmtSeconds } from "../format";
+import type { RemotePlayer, RemoteState } from "../../net/types";
+import { fmt } from "../format";
 import { Icon, RoleGlyph } from "../icons";
 import { ActionBar } from "./ActionBar";
 import { AudioControls } from "./AudioControls";
@@ -22,11 +31,12 @@ export function Hud({ session }: { session: MatchSession }) {
   const foe = session.opponent();
   if (!me || !foe || !state.players) return null;
   const playing = state.phase === "playing";
+  const seat = session.mySeat() ?? 0;
 
   return (
     <div class={`hud ${playing ? "" : "hud-idle"}`}>
-      <ResourcePanel me={me} foe={foe} seat={session.mySeat() ?? 0} />
-      <ProductionPanel session={session} me={me} />
+      <ResourcePanel me={me} foe={foe} seat={seat} front={holdsEnemyHalf(state, seat)} />
+      <ProductionPanel session={session} me={me} onField={unitsOf(state, seat)} />
       <ActionBar session={session} me={me} />
       <SpecialPanel session={session} me={me} />
       <Minimap session={session} />
@@ -38,7 +48,36 @@ export function Hud({ session }: { session: MatchSession }) {
   );
 }
 
-function ResourcePanel({ me, foe, seat }: { me: RemotePlayer; foe: RemotePlayer; seat: 0 | 1 }) {
+/** Nombre d'unités du joueur sur le terrain (même règle que la simulation). */
+function unitsOf(state: RemoteState, seat: 0 | 1): number {
+  let count = 0;
+  state.units?.forEach((u) => {
+    if (u.owner === seat) count++;
+  });
+  return count;
+}
+
+/** Vrai si une unité du joueur a franchi le milieu du terrain (bonus de revenu, cf. simulation). */
+function holdsEnemyHalf(state: RemoteState, seat: 0 | 1): boolean {
+  let holds = false;
+  const mid = midField();
+  state.units?.forEach((u) => {
+    if (u.owner === seat && (u.x - mid) * direction(seat) > 0) holds = true;
+  });
+  return holds;
+}
+
+function ResourcePanel({
+  me,
+  foe,
+  seat,
+  front,
+}: {
+  me: RemotePlayer;
+  foe: RemotePlayer;
+  seat: 0 | 1;
+  front: boolean;
+}) {
   const age = getAgeDef(me.age);
   const next = me.age < MAX_AGE ? AGES[me.age + 1] : undefined;
   const threshold = age.xpToNextAge;
@@ -49,7 +88,16 @@ function ResourcePanel({ me, foe, seat }: { me: RemotePlayer; foe: RemotePlayer;
       <div class="gold" data-testid="gold">
         <Icon.coin size={30} />
         <strong>{fmt(me.gold)}</strong>
-        <small>+{String(age.passiveGoldPerSecond).replace(".", ",")}/s</small>
+        <small
+          class={front ? "front-bonus" : ""}
+          title={
+            front
+              ? "Bonus de revenu : vos unités tiennent la moitié adverse du terrain"
+              : "Revenu passif (+50 % quand vos unités tiennent la moitié adverse)"
+          }
+        >
+          +{fmtRate(age.passiveGoldPerSecond * (front ? 1 + BALANCE.frontIncomeBonus : 1))}/s
+        </small>
       </div>
       <div class="xp">
         <div class="xp-head">
@@ -107,7 +155,21 @@ function BaseLine({
   );
 }
 
-function ProductionPanel({ session, me }: { session: MatchSession; me: RemotePlayer }) {
+/** Revenu par seconde, une décimale au plus, virgule française. */
+function fmtRate(value: number): string {
+  return String(Math.round(value * 10) / 10).replace(".", ",");
+}
+
+function ProductionPanel({
+  session,
+  me,
+  onField,
+}: {
+  session: MatchSession;
+  me: RemotePlayer;
+  onField: number;
+}) {
+  const full = onField >= BALANCE.maxUnitsOnField;
   const queue = Array.from(me.queue);
   const head = queue[0];
   const headDef = head ? getUnitDef(head.unitId) : undefined;
@@ -119,11 +181,22 @@ function ProductionPanel({ session, me }: { session: MatchSession; me: RemotePla
   return (
     <div class="panel production" data-ui data-testid="production">
       <div class="production-label">
-        {headDef
-          ? head && head.remaining <= 0
-            ? `${headDef.name} attend la voie libre…`
-            : `Production : ${headDef.name}`
-          : "Aucune production"}
+        <span>
+          {headDef
+            ? head && head.remaining <= 0
+              ? full
+                ? `Terrain plein : ${headDef.name} attend une place…`
+                : `${headDef.name} attend la voie libre…`
+              : `Production : ${headDef.name}`
+            : "Aucune production"}
+        </span>
+        <small
+          class={`unit-count ${full ? "full" : ""}`}
+          data-testid="unit-count"
+          title={`Au plus ${BALANCE.maxUnitsOnField} unités sur le terrain`}
+        >
+          {onField}/{BALANCE.maxUnitsOnField}
+        </small>
       </div>
       <div class="bar">
         <div class="bar-fill prod" style={{ width: `${Math.max(0, progress) * 100}%` }} />
@@ -183,7 +256,9 @@ function SpecialPanel({ session, me }: { session: MatchSession; me: RemotePlayer
       <span class="special-body">
         <span class="special-head">
           <strong>{def.name}</strong>
-          <small>{ready ? "Prête !" : fmtSeconds(Math.ceil(me.specialCooldown))}</small>
+          <small title="Se remplit avec le temps, et bien plus vite quand vos unités frappent">
+            {ready ? "Prête !" : `${Math.floor(ratio * 100)} %`}
+          </small>
         </span>
         <span class="bar special-bar">
           <span class="bar-fill" style={{ width: `${ratio * 100}%` }} />

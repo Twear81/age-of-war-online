@@ -1,4 +1,4 @@
-import { getAgeDef } from "../data";
+import { getAgeDef, getSpecialDef } from "../data";
 import { BALANCE } from "../data/balance";
 import type { GameState, PlayerState } from "./types";
 
@@ -10,7 +10,8 @@ function createPlayer(): PlayerState {
     baseHp: getAgeDef(0).baseMaxHp,
     queue: [],
     turrets: [null],
-    specialCooldown: 0,
+    // La jauge démarre vide : il faut la remplir en combattant (ou attendre).
+    specialCooldown: getSpecialDef(getAgeDef(0).special)?.cooldown ?? 0,
   };
 }
 

@@ -270,14 +270,17 @@ async function main(): Promise<void> {
     );
     await host.keyboard.press("Escape");
 
-    // --- Attaque spéciale
-    await host.getByTestId("special").click();
-    await host.waitForFunction(
-      () => !document.querySelector("[data-testid=special]")?.classList.contains("ready"),
-      undefined,
-      { timeout: 3_000 },
+    // --- Attaque spéciale : la jauge démarre vide et se remplit en combattant
+    const special = host.getByTestId("special");
+    assert(
+      !(await special.getAttribute("class"))?.includes("ready") &&
+        /\d+ %/.test((await special.textContent()) ?? ""),
+      "jauge de l'attaque spéciale affichée en pourcentage, vide au départ",
     );
-    assert(true, "attaque spéciale lancée (recharge en cours)");
+    assert(
+      /\d+\/\d+/.test((await host.getByTestId("unit-count").textContent()) ?? ""),
+      "compteur d'unités sur le terrain affiché",
+    );
 
     // Laisser les unités avancer, centrer la caméra via la mini-carte puis capturer.
     await sleep(2_500);

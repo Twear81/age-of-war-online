@@ -1,3 +1,5 @@
+import type { UnitRole } from "./types";
+
 /** Constantes globales d'équilibrage et de géométrie du terrain. */
 export const BALANCE = {
   /** Fréquence de simulation du serveur. */
@@ -27,14 +29,48 @@ export const BALANCE = {
    * Emplacements de tourelle : le premier est offert, les suivants s'achètent dans l'ordre
    * à ces prix. Le nombre maximal d'emplacements vaut donc `turretSlotCosts.length + 1`.
    */
-  turretSlotCosts: [400, 2000, 8000] as const,
+  turretSlotCosts: [600, 3000, 12_000] as const,
+  /**
+   * Nombre maximal d'unités d'un joueur sur le terrain : au-delà, la production attend
+   * (la file continue de se remplir). Empêche d'empiler une armée derrière ses tourelles.
+   */
+  maxUnitsOnField: 10,
+  /** Or gagné par point de dégât que vos unités infligent à la base adverse. */
+  baseDamageGold: 0.4,
+  /**
+   * Bonus de revenu passif (proportion) tant que votre unité la plus avancée a franchi
+   * le milieu du terrain : tenir le terrain adverse rapporte.
+   */
+  frontIncomeBonus: 0.5,
 
   // ── Expérience ────────────────────────────────────────────────────
   startingXp: 0,
   /** XP gagnée par point de dégât infligé (unités ou base). */
   xpPerDamageDealt: 0.5,
-  /** XP gagnée par point de dégât subi (unités ou base). */
-  xpPerDamageTaken: 0.25,
+  /** XP gagnée par point de dégât subi (0 : encaisser ne fait plus progresser). */
+  xpPerDamageTaken: 0,
+
+  // ── Combat ────────────────────────────────────────────────────────
+  /**
+   * Contres entre rôles : multiplicateur de dégâts [rôle de l'attaquant][rôle de la cible].
+   * Mêlée > lourd, distance > mêlée, lourd > distance (absent = ×1).
+   */
+  roleCounters: {
+    melee: { heavy: 1.5 },
+    ranged: { melee: 1.5 },
+    heavy: { ranged: 1.5 },
+  } as Readonly<Partial<Record<UnitRole, Readonly<Partial<Record<UnitRole, number>>>>>>,
+  /** Les unités lourdes éclaboussent : part des dégâts infligée aux autres ennemis proches de la cible. */
+  heavySplashRatio: 0.4,
+  /** Distance (bord à bord) autour de la cible dans laquelle l'éclaboussure touche. */
+  heavySplashRadius: 40,
+
+  // ── Attaque spéciale ──────────────────────────────────────────────
+  /**
+   * La zone de l'attaque spéciale commence à cette distance en arrière de l'ennemi le plus
+   * avancé (côté de votre base) et s'étend vers la base adverse sur la largeur de l'attaque.
+   */
+  specialZoneLead: 100,
 
   // ── Salon ─────────────────────────────────────────────────────────
   /** Compte à rebours avant le début de la partie (s). */

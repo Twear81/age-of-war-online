@@ -453,10 +453,29 @@ kbd {
   gap: 6px;
 }
 .production-label {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
   font-size: 12px;
   white-space: nowrap;
+}
+.production-label > span {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.unit-count {
+  flex: none;
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+.unit-count.full {
+  color: #ffb347;
+  opacity: 1;
+  font-weight: 700;
+}
+.front-bonus {
+  color: #9be37a;
+  font-weight: 700;
 }
 .queue {
   display: flex;
