@@ -56,5 +56,5 @@ Branche : `feat/retours-playtest`. Une case cochée = fait, testé et poussé.
 
 ## Livraison
 
-- [ ] lint, typecheck, tests, build, e2e et e2e navigateur au vert ; docs à jour.
+- [x] lint, typecheck, tests, build, e2e et e2e navigateur au vert ; docs à jour.
 - [ ] PR, fusion, redéploiement sur le homelab (app-103).
