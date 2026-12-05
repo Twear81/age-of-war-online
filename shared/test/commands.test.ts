@@ -81,6 +81,37 @@ describe("commande spawn", () => {
   });
 });
 
+describe("commande cancelSpawn", () => {
+  it("retire l'unité de la file et rembourse tout, même en cours de production", () => {
+    const s = createGame();
+    s.players[0].gold = 1000;
+    applyCommand(s, 0, { type: "spawn", unitId: "clubman" });
+    applyCommand(s, 0, { type: "spawn", unitId: "slinger" });
+    const head = s.players[0].queue[0];
+    if (head) head.remaining = 0.1;
+    const gold = s.players[0].gold;
+    expect(applyCommand(s, 0, { type: "cancelSpawn", position: 0 })).toEqual({ ok: true });
+    expect(s.players[0].gold).toBe(gold + (UNITS.clubman?.cost ?? 0) * BALANCE.cancelRefundRatio);
+    expect(s.players[0].queue.map((q) => q.unitId)).toEqual(["slinger"]);
+  });
+
+  it("refuse une position vide ou invalide", () => {
+    const s = createGame();
+    applyCommand(s, 0, { type: "spawn", unitId: "clubman" });
+    for (const position of [1, -1, 0.5]) {
+      expect(applyCommand(s, 0, { type: "cancelSpawn", position })).toEqual({
+        ok: false,
+        reason: "invalid_position",
+      });
+    }
+    expect(applyCommand(s, 1, { type: "cancelSpawn", position: 0 })).toEqual({
+      ok: false,
+      reason: "invalid_position",
+    });
+    expect(s.players[0].queue).toHaveLength(1);
+  });
+});
+
 describe("commandes tourelle", () => {
   const sling = TURRETS.slingTower!;
 

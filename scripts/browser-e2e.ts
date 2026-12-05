@@ -205,6 +205,22 @@ async function main(): Promise<void> {
       (await gold(host)) < goldStart,
       `unités achetées (or ${goldStart} → ${await gold(host)})`,
     );
+    // Clic sur une unité de la file → annulée et remboursée.
+    await host.keyboard.press("Digit1");
+    const lastQueued = host.locator("button.queue-slot").last();
+    await lastQueued.waitFor({ timeout: 3_000 });
+    const goldBeforeCancel = await gold(host);
+    await lastQueued.click();
+    await host.waitForFunction(
+      (g) =>
+        Number(
+          document.querySelector("[data-testid=gold] strong")?.textContent?.replace(/\D/g, ""),
+        ) >=
+        g + 10,
+      goldBeforeCancel,
+      { timeout: 700 },
+    );
+    assert(true, "clic sur une unité en file → annulée et remboursée");
     await guest.locator(".mm-unit.owner-0").first().waitFor({ timeout: 15_000 });
     assert(true, "les unités de l'hôte apparaissent sur la mini-carte de l'invité");
     await host.screenshot({ path: resolve(shots, "04-host-base.png") });

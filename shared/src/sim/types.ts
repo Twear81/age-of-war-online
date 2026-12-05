@@ -106,6 +106,8 @@ export interface GameState {
 
 export type Command =
   | { type: "spawn"; unitId: string }
+  /** Retire l'unité à cette position de la file (0 = en cours de production) et la rembourse. */
+  | { type: "cancelSpawn"; position: number }
   /** `slot` absent : premier emplacement libre. */
   | { type: "buyTurret"; turretId: string; slot?: number }
   | { type: "sellTurret"; slot: number }
@@ -120,6 +122,7 @@ export type RejectReason =
   | "wrong_age"
   | "not_enough_gold"
   | "queue_full"
+  | "invalid_position"
   | "invalid_slot"
   | "slot_occupied"
   | "no_free_slot"

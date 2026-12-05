@@ -418,6 +418,32 @@ kbd {
 .queue-slot:first-child.filled {
   background: rgba(240, 166, 64, 0.35);
 }
+button.queue-slot {
+  position: relative;
+  padding: 0;
+  cursor: pointer;
+  overflow: hidden;
+}
+.queue-slot img {
+  max-width: 28px;
+  max-height: 28px;
+}
+.queue-cancel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(180, 40, 35, 0.75);
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+button.queue-slot:hover .queue-cancel {
+  opacity: 1;
+}
 
 /* Barre d'actions : en haut à droite, comme dans le genre. */
 .action-bar {
@@ -496,19 +522,6 @@ kbd {
   right: 3px;
   font-size: 9px;
 }
-.action-hint {
-  position: absolute;
-  right: 0;
-  top: 98px;
-  max-width: 600px;
-  padding: 4px 8px;
-  border-radius: 6px;
-  background: var(--panel);
-  font-size: 10px;
-  color: var(--muted);
-  text-align: right;
-}
-
 .audio {
   position: absolute;
   right: 12px;
@@ -564,63 +577,98 @@ kbd {
 
 .forfeit {
   position: absolute;
-  right: 12px;
-  bottom: 54px;
+  left: 12px;
+  bottom: 10px;
   display: flex;
   gap: 6px;
 }
 
+/* Attaque spéciale : sous la barre d'actions, jauge de recharge + icône du pouvoir. */
 .special {
   position: absolute;
-  left: 12px;
-  bottom: 56px;
+  right: 12px;
+  top: 112px;
+  width: 300px;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 12px 6px 6px;
-  border-radius: 40px;
+  padding: 6px 10px 6px 6px;
+  border-radius: var(--radius);
   border: 1px solid var(--panel-border);
   background: var(--panel);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
   cursor: pointer;
+  text-align: left;
 }
-.special-ring {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
+.special:hover {
+  border-color: var(--accent);
+}
+.special-icon {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: conic-gradient(var(--accent) var(--progress), rgba(255, 255, 255, 0.1) 0deg);
-  position: relative;
+  background: radial-gradient(circle at 40% 35%, #3a3350, #161a26);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  filter: grayscale(0.7) brightness(0.75);
+  transition: filter 0.2s;
 }
-.special-ring::before {
-  content: "";
-  position: absolute;
-  inset: 4px;
-  border-radius: 50%;
-  background: #1a2030;
+.special-icon img {
+  max-width: 44px;
+  max-height: 44px;
 }
-.special-ring svg {
-  position: relative;
-}
-.special-text {
+.special-body {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
 }
-.special-text strong {
+.special-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+}
+.special-head strong {
   font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.special-text small {
+.special-head small {
   font-size: 11px;
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.special-bar {
+  display: block;
+  height: 8px;
+}
+.special-bar .bar-fill {
+  display: block;
+  background: linear-gradient(90deg, #b05cff, #ff7a3d);
+  transition: width 0.2s linear;
+}
+.special kbd {
+  align-self: flex-start;
 }
 .special.ready {
   border-color: var(--gold);
   animation: glow 0.9s ease-in-out infinite alternate;
 }
-.special.ready .special-text small {
+.special.ready .special-icon {
+  filter: none;
+}
+.special.ready .special-head small {
   color: var(--gold);
+}
+.special.ready .special-bar .bar-fill {
+  background: var(--gold);
 }
 
 .minimap {

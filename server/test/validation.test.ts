@@ -24,6 +24,11 @@ describe("parseCommand", () => {
       slot: 2,
     });
     expect(parseCommand("sellTurret", { slot: 0 })).toEqual({ type: "sellTurret", slot: 0 });
+    expect(parseCommand("cancelSpawn", { position: 2 })).toEqual({
+      type: "cancelSpawn",
+      position: 2,
+    });
+    expect(parseCommand("cancelSpawn", { position: "0" })).toBeNull();
     expect(parseCommand("buySlot", "ignoré")).toEqual({ type: "buySlot" });
     expect(parseCommand("special", undefined)).toEqual({ type: "special" });
   });

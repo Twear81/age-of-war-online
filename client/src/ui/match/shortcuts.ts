@@ -3,6 +3,7 @@ import type { ActionMenu } from "../../app/store";
 /** Action de l'interface, déclenchée par un bouton ou un raccourci clavier. */
 export type UiAction =
   | { type: "spawn"; index: number }
+  | { type: "cancelSpawn"; position: number }
   | { type: "buyTurret"; index: number }
   | { type: "sellTurret"; slot: number }
   | { type: "buySlot" }

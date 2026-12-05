@@ -147,11 +147,10 @@ export class BattleScene extends Phaser.Scene {
               this.audio.play(SFX.baseHit, this.at(base.x));
             }
           } else {
+            // Pas de chiffre sur les unités : l'éclair blanc et la barre de vie suffisent.
             const view = this.units.get(e.targetId);
             view?.flash();
-            const x = view?.x ?? worldX(e.x);
-            this.effects.damageNumber(x, e.amount, 0xffffff);
-            this.effects.impact(x, playerColor(e.owner));
+            this.effects.impact(view?.x ?? worldX(e.x), playerColor(e.owner));
           }
           break;
         }
@@ -225,6 +224,8 @@ export class BattleScene extends Phaser.Scene {
 
     if (state.phase !== this.lastPhase) {
       this.lastPhase = state.phase;
+      // Chaque manche (y compris une revanche) commence caméra sur sa propre base.
+      if (state.phase === "countdown") this.cameraPlaced = false;
       if (state.phase === "playing") this.audio.playMusic(BATTLE_MUSIC);
       else if (state.phase !== "ended") this.audio.stopMusic();
     }
@@ -233,7 +234,7 @@ export class BattleScene extends Phaser.Scene {
   private updateCamera(dt: number, seat: 0 | 1 | null): void {
     const cam = this.cameras.main;
     if (!this.cameraPlaced && seat !== null) {
-      // Départ centré sur sa propre base.
+      // Départ sur sa propre base, côté champ de bataille.
       cam.scrollX = centerOn(
         this.bases[seat].x + (seat === 0 ? 400 : -400),
         VIEW_WIDTH,

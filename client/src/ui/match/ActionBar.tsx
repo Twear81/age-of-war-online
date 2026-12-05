@@ -12,7 +12,7 @@ import type { MatchSession } from "../../app/session";
 import { actionMenu } from "../../app/store";
 import { portraitUrl } from "../../assets/manifest";
 import type { RemotePlayer } from "../../net/types";
-import { fmt, fmtSeconds, ROLE_LABEL } from "../format";
+import { fmt, fmtSeconds } from "../format";
 import { Icon, RoleGlyph } from "../icons";
 import { perform } from "./actions";
 import type { UiAction } from "./shortcuts";
@@ -204,18 +204,6 @@ export function ActionBar({ session, me }: { session: MatchSession; me: RemotePl
   return (
     <div class="action-bar" data-ui data-testid="action-bar" data-menu={menu}>
       {content}
-      {menu === "units" ? (
-        <div class="action-hint">
-          {age.units
-            .map((id) => getUnitDef(id))
-            .filter((d) => d !== undefined)
-            .map(
-              (d) =>
-                `${d.name} : ${ROLE_LABEL[d.role]} · ${fmt(d.hp)} PV · ${fmt(d.damage)} dégâts`,
-            )
-            .join("  —  ")}
-        </div>
-      ) : null}
     </div>
   );
 }

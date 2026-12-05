@@ -19,6 +19,8 @@ export const BALANCE = {
   startingGold: 175,
   /** Taille maximale de la file de production. */
   maxQueueSize: 5,
+  /** Part du prix rendue quand on annule une unité de la file (même en cours de production). */
+  cancelRefundRatio: 1,
   /** Part du prix rendue à la revente d'une tourelle. */
   turretSellRatio: 0.5,
   /**

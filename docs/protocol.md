@@ -19,15 +19,16 @@ create("game") ──► waiting ──(2 joueurs connectés)──► countdown
 
 ## Messages client → serveur
 
-| Type         | Charge utile                           | Effet                                                                        |
-| ------------ | -------------------------------------- | ---------------------------------------------------------------------------- |
-| `spawn`      | `{ unitId: string }`                   | Achète une unité de l'âge courant et l'ajoute à la file                      |
-| `buyTurret`  | `{ turretId: string, slot?: integer }` | Installe une tourelle de l'âge courant (sans `slot` : 1er emplacement libre) |
-| `sellTurret` | `{ slot: integer }`                    | Revend la tourelle de l'emplacement (50 %)                                   |
-| `buySlot`    | —                                      | Achète l'emplacement de tourelle suivant (4 au maximum)                      |
-| `evolve`     | —                                      | Passe à l'âge suivant si l'XP suffit                                         |
-| `special`    | —                                      | Lance l'attaque spéciale de l'âge si elle est rechargée                      |
-| `rematch`    | —                                      | Demande une revanche (phase `ended` uniquement)                              |
+| Type          | Charge utile                           | Effet                                                                        |
+| ------------- | -------------------------------------- | ---------------------------------------------------------------------------- |
+| `spawn`       | `{ unitId: string }`                   | Achète une unité de l'âge courant et l'ajoute à la file                      |
+| `cancelSpawn` | `{ position: integer }`                | Retire l'unité à cette position de la file (0 = en cours) et rembourse 100 % |
+| `buyTurret`   | `{ turretId: string, slot?: integer }` | Installe une tourelle de l'âge courant (sans `slot` : 1er emplacement libre) |
+| `sellTurret`  | `{ slot: integer }`                    | Revend la tourelle de l'emplacement (50 %)                                   |
+| `buySlot`     | —                                      | Achète l'emplacement de tourelle suivant (4 au maximum)                      |
+| `evolve`      | —                                      | Passe à l'âge suivant si l'XP suffit                                         |
+| `special`     | —                                      | Lance l'attaque spéciale de l'âge si elle est rechargée                      |
+| `rematch`     | —                                      | Demande une revanche (phase `ended` uniquement)                              |
 
 Toute commande est revalidée par `applyCommand` (`shared/src/sim/commands.ts`). Limite : 30 messages/s par client.
 
@@ -57,7 +58,7 @@ Toute commande est revalidée par `applyCommand` (`shared/src/sim/commands.ts`).
 ### Codes de refus
 
 `not_playing`, `invalid_command`, `unknown_unit`, `unknown_turret`, `wrong_age`, `not_enough_gold`,
-`queue_full`, `invalid_slot`, `slot_occupied`, `no_free_slot`, `slot_empty`, `max_slots`, `max_age`,
+`queue_full`, `invalid_position`, `invalid_slot`, `slot_occupied`, `no_free_slot`, `slot_empty`, `max_slots`, `max_age`,
 `not_enough_xp`, `special_cooldown`.
 
 ## État synchronisé (schéma Colyseus)

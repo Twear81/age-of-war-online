@@ -29,6 +29,16 @@ export function applyCommand(
       p.queue.push({ unitId: def.id, remaining: def.buildTime });
       return OK;
     }
+    case "cancelSpawn": {
+      const { position } = command;
+      if (!Number.isInteger(position) || position < 0 || position >= p.queue.length) {
+        return reject("invalid_position");
+      }
+      const [item] = p.queue.splice(position, 1);
+      const def = item ? getUnitDef(item.unitId) : undefined;
+      p.gold += Math.floor((def?.cost ?? 0) * BALANCE.cancelRefundRatio);
+      return OK;
+    }
     case "buyTurret": {
       const def = getTurretDef(command.turretId);
       if (!def) return reject("unknown_turret");

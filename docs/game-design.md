@@ -40,6 +40,7 @@ cosmétique (`projectile = true` pour toute unité de portée ≥ 40).
 | Revenu passif            | selon l'âge (2,5 → 120 or/s)                       |
 | Récompense de kill       | `goldReward` de l'unité tuée (= 1,3 × son coût)    |
 | File de production       | 5 unités max, l'or est débité à l'achat            |
+| Annulation (file)        | 100 % du prix rendu, même en cours de production   |
 | Revente de tourelle      | 50 % du prix                                       |
 | Emplacements de tourelle | 1 offert, puis 400 / 2000 / 8000 or (4 au maximum) |
 

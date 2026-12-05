@@ -9,10 +9,3 @@ export function fmt(n: number): string {
 export function fmtSeconds(s: number): string {
   return `${String(Math.round(s * 10) / 10).replace(".", ",")} s`;
 }
-
-export const ROLE_LABEL: Record<string, string> = {
-  melee: "Mêlée",
-  ranged: "Distance",
-  heavy: "Lourde",
-  elite: "Élite",
-};
