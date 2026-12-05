@@ -96,7 +96,7 @@ pour l'encodage). Écoute rapide : `test-results/assets/sounds.html` après gén
 
 | Clé                                | Déclencheur                                            |
 | ---------------------------------- | ------------------------------------------------------ |
-| `spawn`                            | une de vos unités sort de la base                      |
+| `spawn`                            | une de vos unités sort de la base (variante par âge)   |
 | `hit-melee`                        | coup au corps à corps                                  |
 | `shot`                             | tir d'une unité à distance                             |
 | `turret-shot`                      | tir de tourelle                                        |
@@ -111,7 +111,8 @@ pour l'encodage). Écoute rapide : `test-results/assets/sounds.html` après gén
 | `reject`                           | commande refusée (or insuffisant…)                     |
 
 **Variantes.** `hit-melee`, `shot`, `turret-shot` et `death` se déclinent par unité/tourelle puis par âge ;
-le premier fichier présent est joué : `shot-tank` → `shot-modern` → `shot`. Les variantes fournies :
+le premier fichier présent est joué : `shot-tank` → `shot-modern` → `shot`. `spawn` se décline par âge
+(`spawn-medieval`…). Chaque âge a sa matière sonore :
 
 | Âge           | Matière sonore                                 |
 | ------------- | ---------------------------------------------- |
@@ -120,6 +121,13 @@ le premier fichier présent est joué : `shot-tank` → `shot-modern` → `shot`
 | `renaissance` | rapière, poudre noire (mousquet, canon)        |
 | `modern`      | coups secs, armes à feu modernes, obusier      |
 | `future`      | lame d'énergie, plasma, canon ionique          |
+
+Variantes propres à une unité ou une tourelle, quand le son de l'âge ne lui ressemble pas : massue, morsure
+et cri du raptor, cris de chute, chevalier (lance, armure qui s'effondre), mousquet à silex, coup de canon
+du couleuvrinier, couteau du commando, rafale du tireur, canon du char, laser lourd du méca, marteau du
+titan, explosions du char / méca / titan ; tourelles : fronde, baliste, arbalète, trébuchet, mortier,
+bombarde, mitrailleuse, lance-roquettes, obusier, laser, canon ionique, plasma. Apparition : tambours
+(préhistoire), cor (médiéval), roulement de caisse claire (renaissance), culasse (moderne), téléportation (futur).
 
 **Mixage en jeu.** Chaque lecture varie de ±5 % en hauteur (pas de répétition mécanique) ; les sons sont
 atténués et latéralisés (stéréo) selon leur position par rapport à la caméra ; un même son est limité à

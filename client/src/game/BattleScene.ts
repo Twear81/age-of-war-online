@@ -114,7 +114,12 @@ export class BattleScene extends Phaser.Scene {
     for (const e of events) {
       switch (e.type) {
         case "spawn":
-          if (e.owner === seat) this.audio.play(SFX.spawn, this.at(this.bases[e.owner].x));
+          // Signature sonore de l'ère (tambours, cor, roulement, culasse, téléportation).
+          if (e.owner === seat)
+            this.audio.play(
+              sfxCandidates(SFX.spawn, AGES[this.state.players?.[e.owner]?.age ?? 0]?.id),
+              this.at(this.bases[e.owner].x),
+            );
           break;
         case "attack": {
           const color = playerColor(e.owner);

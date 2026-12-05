@@ -3,6 +3,7 @@
  *
  *   npm run assets:sfx              # tout
  *   npm run assets:sfx -- shot      # seulement les sons dont la clé contient « shot »
+ *   npm run assets:sfx -- shot-tank,spawn-   # plusieurs filtres séparés par des virgules
  *
  * Nécessite ffmpeg (libvorbis, libmp3lame) dans le PATH. Les fichiers produits sont committés :
  * le build du jeu n'a pas besoin de ffmpeg. Écoute : test-results/assets/sounds.html.
@@ -17,7 +18,8 @@ import { SOUNDS } from "./audio/sounds";
 const root = resolve(import.meta.dirname, "../..");
 const outDir = resolve(root, "client/src/assets/files/sfx");
 const previewDir = resolve(root, "test-results/assets");
-const filter = process.argv[2] ?? "";
+/** Filtres : clés exactes ou fragments, séparés par des virgules (vide = tout). */
+const filters = (process.argv[2] ?? "").split(",").filter(Boolean);
 
 mkdirSync(outDir, { recursive: true });
 mkdirSync(previewDir, { recursive: true });
@@ -26,7 +28,7 @@ const rows: string[] = [];
 
 try {
   for (const [key, make] of Object.entries(SOUNDS)) {
-    if (filter && !key.includes(filter)) continue;
+    if (filters.length > 0 && !filters.some((f) => key.includes(f))) continue;
     const buf = make();
     let peak = 0;
     let sum = 0;

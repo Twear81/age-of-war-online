@@ -31,9 +31,8 @@ Branche : `feat/retours-playtest`. Une case cochée = fait, testé et poussé.
 
 - [x] Musique : « Glorious Morning » (Waterflame) en boucle pour tous les âges. Fichier hors git (dépôt public),
       embarqué dans l'image Docker construite en local.
-- [ ] Bruitages par ère : chaque ère doit avoir son identité sonore (os/bois, acier, poudre, moderne,
-      énergie), avec des sons propres aux unités qui sonnaient faux (char = coup de canon et non fusil,
-      couleuvrinier ≠ mousquet, raptor, méca, titan…), tourelles et apparition d'unité comprises.
+- [x] Bruitages par ère : apparition d'unité propre à chaque ère, 35 nouveaux sons d'unités et de tourelles
+      qui sonnaient faux (char = coup de canon, couleuvrinier ≠ mousquet, raptor, méca, titan, mitrailleuse…).
 
 ## Super pouvoirs
 
