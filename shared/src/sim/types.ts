@@ -22,7 +22,19 @@ export interface PlayerState {
   age: number;
   baseHp: number;
   queue: QueueItem[];
-  turret: TurretState | null;
+  /** Emplacements de tourelle débloqués (longueur = nombre d'emplacements), null = vide. */
+  turrets: (TurretState | null)[];
+  /** Secondes avant de pouvoir relancer l'attaque spéciale (0 = prête). */
+  specialCooldown: number;
+}
+
+/** Attaque spéciale en cours : ses vagues tombent à intervalle régulier. */
+export interface ActiveSpecial {
+  owner: PlayerIndex;
+  specialId: string;
+  pulsesLeft: number;
+  /** Secondes avant la prochaine vague. */
+  nextPulseIn: number;
 }
 
 export type UnitAction = "walk" | "idle" | "attack";
@@ -42,8 +54,10 @@ export type GameEvent =
   | { type: "spawn"; unitId: number; owner: PlayerIndex; x: number }
   | {
       type: "attack";
-      /** Id de l'unité attaquante, ou null si c'est la tourelle. */
+      /** Id de l'unité attaquante, ou null si c'est une tourelle. */
       attackerId: number | null;
+      /** Emplacement de la tourelle qui tire (null pour une unité). */
+      turretSlot: number | null;
       owner: PlayerIndex;
       fromX: number;
       toX: number;
@@ -60,6 +74,16 @@ export type GameEvent =
     }
   | { type: "death"; unitId: number; owner: PlayerIndex; killer: PlayerIndex; x: number }
   | { type: "evolve"; player: PlayerIndex; age: number }
+  | {
+      type: "special";
+      player: PlayerIndex;
+      specialId: string;
+      /** Zone touchée [fromX, toX] (fromX < toX). */
+      fromX: number;
+      toX: number;
+    }
+  | { type: "specialPulse"; player: PlayerIndex; specialId: string; fromX: number; toX: number }
+  | { type: "turret"; player: PlayerIndex; slot: number; turretId: string | null }
   | { type: "gameOver"; winner: PlayerIndex | null; reason: EndReason };
 
 export interface GameState {
@@ -73,6 +97,8 @@ export interface GameState {
   endReason: EndReason | null;
   players: [PlayerState, PlayerState];
   units: UnitState[];
+  /** Attaques spéciales dont toutes les vagues ne sont pas encore tombées. */
+  specials: ActiveSpecial[];
   nextId: number;
   /** Événements accumulés depuis le dernier `takeEvents` (commandes et pas de simulation). */
   events: GameEvent[];
@@ -80,19 +106,27 @@ export interface GameState {
 
 export type Command =
   | { type: "spawn"; unitId: string }
-  | { type: "buyTurret" }
-  | { type: "sellTurret" }
-  | { type: "evolve" };
+  /** `slot` absent : premier emplacement libre. */
+  | { type: "buyTurret"; turretId: string; slot?: number }
+  | { type: "sellTurret"; slot: number }
+  | { type: "buySlot" }
+  | { type: "evolve" }
+  | { type: "special" };
 
 export type RejectReason =
   | "not_playing"
   | "unknown_unit"
+  | "unknown_turret"
   | "wrong_age"
   | "not_enough_gold"
   | "queue_full"
-  | "turret_slot_full"
-  | "no_turret"
+  | "invalid_slot"
+  | "slot_occupied"
+  | "no_free_slot"
+  | "slot_empty"
+  | "max_slots"
   | "max_age"
-  | "not_enough_xp";
+  | "not_enough_xp"
+  | "special_cooldown";
 
 export type CommandResult = { ok: true } | { ok: false; reason: RejectReason };

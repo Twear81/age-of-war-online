@@ -1,7 +1,7 @@
-import { getTurretDef, getUnitDef } from "../data";
+import { getAgeDef, getSpecialDef, getTurretDef, getUnitDef } from "../data";
 import { BALANCE } from "../data/balance";
 import type { UnitDef } from "../data/types";
-import { baseX, direction, edgeDistance, opponent, spawnX } from "./geometry";
+import { baseX, direction, edgeDistance, opponent, spawnX, specialZone } from "./geometry";
 import type { GameEvent, GameState, PlayerIndex, UnitState } from "./types";
 
 const PLAYERS: readonly PlayerIndex[] = [0, 1];
@@ -23,8 +23,8 @@ function unitDef(unit: UnitState): UnitDef {
  * Avance la simulation de `dt` secondes. Déterministe : mêmes entrées → même état.
  * Modifie `state` en place (aucun effet de bord hors de `state`) et le renvoie.
  *
- * Ordre d'un pas : revenu → production → recharges → combat (résolu simultanément)
- * → morts et récompenses → déplacement → victoire.
+ * Ordre d'un pas : revenu → production → recharges → combat (unités, tourelles et vagues
+ * d'attaques spéciales, résolus simultanément) → morts et récompenses → déplacement → victoire.
  */
 export function step(state: GameState, dt: number): GameState {
   if (state.phase !== "playing") return state;
@@ -32,17 +32,22 @@ export function step(state: GameState, dt: number): GameState {
   state.time += dt;
 
   for (const player of PLAYERS) {
-    state.players[player].gold += BALANCE.passiveGoldPerSecond * dt;
+    const p = state.players[player];
+    p.gold += getAgeDef(p.age).passiveGoldPerSecond * dt;
     advanceProduction(state, player, dt);
   }
 
   for (const unit of state.units) unit.cooldown = Math.max(0, unit.cooldown - dt);
   for (const player of PLAYERS) {
-    const turret = state.players[player].turret;
-    if (turret) turret.cooldown = Math.max(0, turret.cooldown - dt);
+    const p = state.players[player];
+    p.specialCooldown = Math.max(0, p.specialCooldown - dt);
+    for (const turret of p.turrets) {
+      if (turret) turret.cooldown = Math.max(0, turret.cooldown - dt);
+    }
   }
 
   const hits = resolveAttacks(state);
+  hits.push(...resolveSpecials(state, dt));
   applyHits(state, hits);
   moveUnits(state, dt);
   checkVictory(state);
@@ -135,30 +140,65 @@ function resolveAttacks(state: GameState): Hit[] {
       owner: unit.owner,
       fromX: unit.x,
       toX: target ? target.x : baseX(enemy),
-      ranged: def.role === "ranged",
+      ranged: def.projectile,
+      turretSlot: null,
     });
   }
 
   for (const player of PLAYERS) {
-    const turret = state.players[player].turret;
-    if (!turret || turret.cooldown > 0) continue;
-    const def = getTurretDef(turret.turretId);
-    if (!def) continue;
-    const x = baseX(player);
-    const target = nearestEnemyInRange(state, player, x, BALANCE.baseWidth, def.range);
-    if (!target) continue;
-    turret.cooldown = def.attackCooldown;
-    hits.push({ attacker: player, amount: def.damage, unit: target });
-    state.events.push({
-      type: "attack",
-      attackerId: null,
-      owner: player,
-      fromX: x,
-      toX: target.x,
-      ranged: true,
-    });
+    const turrets = state.players[player].turrets;
+    for (let slot = 0; slot < turrets.length; slot++) {
+      const turret = turrets[slot];
+      if (!turret || turret.cooldown > 0) continue;
+      const def = getTurretDef(turret.turretId);
+      if (!def) continue;
+      const x = baseX(player);
+      const target = nearestEnemyInRange(state, player, x, BALANCE.baseWidth, def.range);
+      if (!target) continue;
+      turret.cooldown = def.attackCooldown;
+      hits.push({ attacker: player, amount: def.damage, unit: target });
+      state.events.push({
+        type: "attack",
+        attackerId: null,
+        turretSlot: slot,
+        owner: player,
+        fromX: x,
+        toX: target.x,
+        ranged: true,
+      });
+    }
   }
 
+  return hits;
+}
+
+/** Fait tomber les vagues des attaques spéciales en cours : chaque vague touche tous les ennemis de la zone. */
+function resolveSpecials(state: GameState, dt: number): Hit[] {
+  const hits: Hit[] = [];
+  for (const special of state.specials) {
+    special.nextPulseIn -= dt;
+    if (special.nextPulseIn > 1e-9) continue;
+    const def = getSpecialDef(special.specialId);
+    if (!def) {
+      special.pulsesLeft = 0;
+      continue;
+    }
+    special.pulsesLeft -= 1;
+    special.nextPulseIn += def.pulseInterval;
+    const [fromX, toX] = specialZone(special.owner, def.reach);
+    for (const unit of state.units) {
+      if (unit.owner === special.owner || unit.x < fromX || unit.x > toX) continue;
+      hits.push({ attacker: special.owner, amount: def.damagePerPulse, unit });
+    }
+    state.events.push({
+      type: "specialPulse",
+      player: special.owner,
+      specialId: def.id,
+      fromX,
+      toX,
+    });
+  }
+  state.specials = state.specials.filter((s) => s.pulsesLeft > 0);
   return hits;
 }
 

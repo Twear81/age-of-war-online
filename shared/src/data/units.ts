@@ -1,106 +1,89 @@
-import type { UnitDef } from "./types";
+import type { UnitDef, UnitRole } from "./types";
+
+type Row = [
+  id: string,
+  name: string,
+  role: UnitRole,
+  age: number,
+  cost: number,
+  hp: number,
+  damage: number,
+  range: number,
+  attackCooldown: number,
+  speed: number,
+  buildTime: number,
+  xpReward: number,
+  size: number,
+];
+
+/** Récompense en or pour le tueur, en proportion du coût de l'unité. */
+const GOLD_REWARD_RATIO = 1.3;
+/** Au-delà de cette portée, l'attaque est rendue comme un tir (projectile). */
+const PROJECTILE_MIN_RANGE = 40;
 
 /**
- * Catalogue des unités. Règle d'équilibrage indicative : récompense en or ≈ 1,3 × coût,
- * une unité de l'âge 2 vaut environ 3 unités du même rôle de l'âge 1.
+ * Catalogue des unités, une ligne par unité :
+ * id, nom, rôle, âge, coût, PV, dégâts, portée, recharge, vitesse, production, XP, taille.
  */
-export const UNITS: Readonly<Record<string, UnitDef>> = {
-  // ── Âge 0 : Préhistoire ────────────────────────────────────────────
-  clubman: {
-    id: "clubman",
-    name: "Gourdin",
-    role: "melee",
-    age: 0,
-    cost: 15,
-    hp: 55,
-    damage: 9,
-    range: 4,
-    attackCooldown: 1.0,
-    speed: 42,
-    buildTime: 1.0,
-    goldReward: 20,
-    xpReward: 30,
-    size: 22,
-  },
-  slinger: {
-    id: "slinger",
-    name: "Frondeur",
-    role: "ranged",
-    age: 0,
-    cost: 25,
-    hp: 40,
-    damage: 6,
-    range: 120,
-    attackCooldown: 1.2,
-    speed: 40,
-    buildTime: 1.5,
-    goldReward: 33,
-    xpReward: 40,
-    size: 20,
-  },
-  dinoRider: {
-    id: "dinoRider",
-    name: "Dino",
-    role: "heavy",
-    age: 0,
-    cost: 100,
-    hp: 300,
-    damage: 26,
-    range: 6,
-    attackCooldown: 1.6,
-    speed: 30,
-    buildTime: 4.0,
-    goldReward: 130,
-    xpReward: 120,
-    size: 36,
-  },
-  // ── Âge 1 : Antiquité ──────────────────────────────────────────────
-  swordsman: {
-    id: "swordsman",
-    name: "Légionnaire",
-    role: "melee",
-    age: 1,
-    cost: 50,
-    hp: 170,
-    damage: 24,
-    range: 4,
-    attackCooldown: 1.0,
-    speed: 44,
-    buildTime: 1.2,
-    goldReward: 65,
-    xpReward: 80,
-    size: 24,
-  },
-  archer: {
-    id: "archer",
-    name: "Archer",
-    role: "ranged",
-    age: 1,
-    cost: 75,
-    hp: 110,
-    damage: 17,
-    range: 150,
-    attackCooldown: 1.2,
-    speed: 42,
-    buildTime: 1.8,
-    goldReward: 98,
-    xpReward: 100,
-    size: 22,
-  },
-  elephant: {
-    id: "elephant",
-    name: "Éléphant",
-    role: "heavy",
-    age: 1,
-    cost: 300,
-    hp: 950,
-    damage: 70,
-    range: 8,
-    attackCooldown: 1.8,
-    speed: 28,
-    buildTime: 5.0,
-    goldReward: 390,
-    xpReward: 300,
-    size: 44,
-  },
-};
+const ROWS: readonly Row[] = [
+  // ── Âge 0 : Préhistoire ─────────────────────────────────────────────────────────
+  ["clubman", "Massier", "melee", 0, 15, 55, 9, 4, 1.0, 55, 1.0, 30, 22],
+  ["slinger", "Frondeur", "ranged", 0, 25, 40, 6, 150, 1.2, 52, 1.5, 40, 20],
+  ["dinoRider", "Dompteur de raptor", "heavy", 0, 100, 300, 26, 6, 1.6, 42, 4.0, 120, 36],
+  // ── Âge 1 : Médiéval ────────────────────────────────────────────────────────────
+  ["swordsman", "Homme d'armes", "melee", 1, 50, 170, 24, 4, 1.0, 56, 1.2, 80, 24],
+  ["archer", "Archer", "ranged", 1, 75, 120, 17, 170, 1.2, 53, 1.8, 100, 22],
+  ["knight", "Chevalier", "heavy", 1, 300, 950, 70, 8, 1.6, 46, 4.5, 300, 42],
+  // ── Âge 2 : Renaissance ─────────────────────────────────────────────────────────
+  ["duelist", "Bretteur", "melee", 2, 160, 520, 65, 4, 0.9, 58, 1.4, 210, 24],
+  ["musketeer", "Mousquetaire", "ranged", 2, 240, 360, 48, 190, 1.4, 54, 2.0, 260, 22],
+  ["cannon", "Couleuvrinier", "heavy", 2, 950, 2400, 170, 140, 2.2, 34, 5.0, 780, 48],
+  // ── Âge 3 : Moderne ─────────────────────────────────────────────────────────────
+  ["commando", "Commando", "melee", 3, 500, 1600, 170, 6, 0.8, 60, 1.6, 550, 24],
+  ["rifleman", "Tireur", "ranged", 3, 750, 1100, 130, 210, 1.2, 55, 2.2, 680, 22],
+  ["tank", "Char", "heavy", 3, 3000, 8000, 500, 160, 2.0, 38, 5.5, 2000, 56],
+  // ── Âge 4 : Futur ───────────────────────────────────────────────────────────────
+  ["cyborg", "Cyborg", "melee", 4, 1500, 5000, 460, 6, 0.8, 62, 1.8, 1400, 26],
+  ["plasmaTrooper", "Soldat plasma", "ranged", 4, 2300, 3400, 360, 230, 1.1, 56, 2.4, 1800, 24],
+  ["mech", "Méca", "heavy", 4, 9000, 24_000, 1350, 170, 1.8, 36, 6.0, 5200, 60],
+  ["titan", "Titan", "elite", 4, 25_000, 70_000, 3600, 12, 1.4, 30, 10.0, 12_000, 72],
+];
+
+function toDef([
+  id,
+  name,
+  role,
+  age,
+  cost,
+  hp,
+  damage,
+  range,
+  attackCooldown,
+  speed,
+  buildTime,
+  xpReward,
+  size,
+]: Row): UnitDef {
+  return {
+    id,
+    name,
+    role,
+    age,
+    cost,
+    hp,
+    damage,
+    range,
+    attackCooldown,
+    speed,
+    buildTime,
+    goldReward: Math.round(cost * GOLD_REWARD_RATIO),
+    xpReward,
+    size,
+    projectile: range >= PROJECTILE_MIN_RANGE,
+  };
+}
+
+/** Catalogue des unités indexé par id. */
+export const UNITS: Readonly<Record<string, UnitDef>> = Object.fromEntries(
+  ROWS.map((row) => [row[0], toDef(row)]),
+);

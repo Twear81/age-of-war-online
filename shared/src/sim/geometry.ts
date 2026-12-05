@@ -22,3 +22,10 @@ export function spawnX(player: PlayerIndex): number {
 export function edgeDistance(xa: number, wa: number, xb: number, wb: number): number {
   return Math.abs(xa - xb) - (wa + wb) / 2;
 }
+
+/** Zone [min, max] balayée par une attaque spéciale du joueur, de profondeur `reach` depuis sa base. */
+export function specialZone(player: PlayerIndex, reach: number): [number, number] {
+  const from = baseX(player);
+  const to = from + direction(player) * reach;
+  return from < to ? [from, to] : [to, from];
+}

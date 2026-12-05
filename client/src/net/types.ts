@@ -20,7 +20,8 @@ export interface RemotePlayer {
   age: number;
   baseHp: number;
   queue: ArrayLike<RemoteQueueItem> & Iterable<RemoteQueueItem>;
-  turretId: string;
+  turrets: ArrayLike<{ turretId: string }> & Iterable<{ turretId: string }>;
+  specialCooldown: number;
 }
 
 export interface RemoteUnit {

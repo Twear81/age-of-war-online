@@ -1,20 +1,29 @@
 import { BALANCE } from "@aow/shared";
 
-/** Résolution de référence (Scale.FIT adapte à la fenêtre). */
-export const GAME_WIDTH = 1280;
-export const GAME_HEIGHT = 720;
+/** Résolution logique de l'écran (la scène est mise à l'échelle pour remplir la fenêtre en 16:9). */
+export const VIEW_WIDTH = 1280;
+export const VIEW_HEIGHT = 720;
 
-/** Bande de terrain à l'écran. */
-export const FIELD_LEFT = 40;
-export const FIELD_WIDTH_PX = 1200;
-export const GROUND_Y = 430;
+/**
+ * Le monde affiché fait la largeur du terrain de simulation : 1 unité de monde = 1 px.
+ * Avec 2400 px de terrain pour 1280 px d'écran, la caméra défile.
+ */
+export const WORLD_WIDTH = BALANCE.fieldWidth;
 
-/** Convertit une abscisse du monde de simulation en abscisse écran. */
-export function worldToScreenX(x: number): number {
-  return FIELD_LEFT + (x / BALANCE.fieldWidth) * FIELD_WIDTH_PX;
+/** Ligne du sol (px). Au-dessus : le ciel et le HUD ; en dessous : la mini-carte. */
+export const GROUND_Y = 590;
+/**
+ * Résolution des images fournies : pixels par unité de monde. Les sprites, tourelles et bases sont
+ * affichés à l'échelle 1 / ASSET_RESOLUTION (voir docs/assets.md), sans recadrage.
+ */
+export const ASSET_RESOLUTION = 3;
+
+/** Hauteur d'une tour de base. */
+export const BASE_HEIGHT = 170;
+
+/** Abscisse monde → abscisse dans le monde Phaser (identité : gardée pour la lisibilité). */
+export function worldX(x: number): number {
+  return x;
 }
 
-/** Facteur d'échelle monde → écran (pour les largeurs). */
-export const WORLD_SCALE = FIELD_WIDTH_PX / BALANCE.fieldWidth;
-
-export const FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+export const FONT = "'Trebuchet MS', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";

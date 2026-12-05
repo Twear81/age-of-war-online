@@ -15,6 +15,15 @@ export const QueueItemSchema = schema(
 );
 export type QueueItemSchema = SchemaType<typeof QueueItemSchema>;
 
+export const TurretSlotSchema = schema(
+  {
+    /** Id de la tourelle installée, ou "" si l'emplacement est vide. */
+    turretId: t.string().default(""),
+  },
+  "TurretSlot",
+);
+export type TurretSlotSchema = SchemaType<typeof TurretSlotSchema>;
+
 export const PlayerSchema = schema(
   {
     /** Siège occupé par une session (même déconnectée). */
@@ -29,8 +38,10 @@ export const PlayerSchema = schema(
     age: t.uint8().default(0),
     baseHp: t.float32().default(0),
     queue: t.array(QueueItemSchema),
-    /** Id de la tourelle, ou "" si l'emplacement est vide. */
-    turretId: t.string().default(""),
+    /** Emplacements de tourelle débloqués (1 à 4), dans l'ordre (0 = le plus bas). */
+    turrets: t.array(TurretSlotSchema),
+    /** Secondes avant de pouvoir relancer l'attaque spéciale (0 = prête). */
+    specialCooldown: t.float32().default(0),
   },
   "Player",
 );

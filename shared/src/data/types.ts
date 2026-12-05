@@ -1,7 +1,11 @@
-/** Rôle d'une unité. L'ordre définit le raccourci clavier (1, 2, 3). */
-export type UnitRole = "melee" | "ranged" | "heavy";
+/**
+ * Rôle d'une unité. L'ordre définit le raccourci clavier (1, 2, 3, 4).
+ * `elite` n'existe qu'au dernier âge.
+ */
+export type UnitRole = "melee" | "ranged" | "heavy" | "elite";
 
 export interface UnitDef {
+  /** Identifiant stable : sert aussi de clé d'asset (sprite, sons) côté client. */
   id: string;
   name: string;
   role: UnitRole;
@@ -26,9 +30,12 @@ export interface UnitDef {
   xpReward: number;
   /** Largeur au sol (unités de monde), sert aux collisions et à la portée. */
   size: number;
+  /** Attaque à distance (projectile visuel) même si l'unité n'est pas du rôle `ranged`. */
+  projectile: boolean;
 }
 
 export interface TurretDef {
+  /** Identifiant stable : sert aussi de clé d'asset côté client. */
   id: string;
   name: string;
   age: number;
@@ -39,6 +46,22 @@ export interface TurretDef {
   attackCooldown: number;
 }
 
+/** Attaque spéciale : frappe toutes les unités ennemies d'une zone, en plusieurs vagues. */
+export interface SpecialDef {
+  id: string;
+  name: string;
+  /** Recharge après utilisation (s). */
+  cooldown: number;
+  /** Dégâts infligés à chaque unité ennemie de la zone, à chaque vague. */
+  damagePerPulse: number;
+  /** Nombre de vagues. */
+  pulses: number;
+  /** Secondes entre deux vagues (la première tombe après ce délai). */
+  pulseInterval: number;
+  /** Profondeur de la zone touchée, mesurée depuis le centre de sa propre base. */
+  reach: number;
+}
+
 export interface AgeDef {
   id: string;
   name: string;
@@ -46,10 +69,14 @@ export interface AgeDef {
   xpToNextAge: number | null;
   /** PV max de la base à cet âge. */
   baseMaxHp: number;
-  /** Unités disponibles dans cet âge, dans l'ordre mêlée, distance, lourde. */
-  units: readonly [string, string, string];
-  /** Tourelle achetable dans cet âge. */
-  turret: string;
-  /** Teinte d'affichage (0-360) : le client l'utilise pour colorer l'âge. */
+  /** Revenu passif à cet âge (or / s). */
+  passiveGoldPerSecond: number;
+  /** Unités de l'âge, dans l'ordre mêlée, distance, lourde (+ élite au dernier âge). */
+  units: readonly string[];
+  /** Tourelles achetables dans cet âge, de la plus légère à la plus lourde. */
+  turrets: readonly [string, string, string];
+  /** Attaque spéciale de l'âge. */
+  special: string;
+  /** Teinte d'affichage (0-360) : le client l'utilise pour colorer l'âge sans assets. */
   hue: number;
 }

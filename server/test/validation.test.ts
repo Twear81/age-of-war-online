@@ -14,8 +14,28 @@ describe("parseCommand", () => {
       unitId: "clubman",
     });
     expect(parseCommand("evolve", undefined)).toEqual({ type: "evolve" });
-    expect(parseCommand("buyTurret", null)).toEqual({ type: "buyTurret" });
-    expect(parseCommand("sellTurret", "ignoré")).toEqual({ type: "sellTurret" });
+    expect(parseCommand("buyTurret", { turretId: "slingTower" })).toEqual({
+      type: "buyTurret",
+      turretId: "slingTower",
+    });
+    expect(parseCommand("buyTurret", { turretId: "slingTower", slot: 2 })).toEqual({
+      type: "buyTurret",
+      turretId: "slingTower",
+      slot: 2,
+    });
+    expect(parseCommand("sellTurret", { slot: 0 })).toEqual({ type: "sellTurret", slot: 0 });
+    expect(parseCommand("buySlot", "ignoré")).toEqual({ type: "buySlot" });
+    expect(parseCommand("special", undefined)).toEqual({ type: "special" });
+  });
+
+  it("rejette les tourelles et emplacements mal formés", () => {
+    expect(parseCommand("buyTurret", null)).toBeNull();
+    expect(parseCommand("buyTurret", { turretId: 4 })).toBeNull();
+    expect(parseCommand("buyTurret", { turretId: "slingTower", slot: -1 })).toBeNull();
+    expect(parseCommand("buyTurret", { turretId: "slingTower", slot: 1.5 })).toBeNull();
+    expect(parseCommand("sellTurret", undefined)).toBeNull();
+    expect(parseCommand("sellTurret", { slot: "0" })).toBeNull();
+    expect(parseCommand("sellTurret", { slot: 99 })).toBeNull();
   });
 
   it("rejette les charges utiles invalides", () => {
