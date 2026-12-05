@@ -30,6 +30,8 @@ export class MatchSession {
   readonly toasts = signal<Toast[]>([]);
   /** Le salon est fermé ou perdu : message pour le menu. */
   readonly closed = signal<string | null>(null);
+  /** Incrémenté à chaque commande refusée par le serveur (son de refus). */
+  readonly rejections = signal(0);
 
   private readonly listeners = new Set<EventListener>();
   private nextToast = 1;
@@ -43,9 +45,10 @@ export class MatchSession {
     room.onMessage("events", (events: GameEvent[]) => {
       for (const listener of this.listeners) listener(events);
     });
-    room.onMessage("rejected", (msg: RejectedMessage) =>
-      this.toast(rejectReasonText(msg.reason), "danger"),
-    );
+    room.onMessage("rejected", (msg: RejectedMessage) => {
+      this.rejections.value++;
+      this.toast(rejectReasonText(msg.reason), "danger");
+    });
     room.onStateChange(() => {
       this.version.value++;
     });

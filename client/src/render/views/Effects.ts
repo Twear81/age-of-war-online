@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { assetKey } from "../../assets/resolve";
-import { FONT, GROUND_Y } from "../layout";
+import { ASSET_RESOLUTION, FONT, GROUND_Y } from "../layout";
 import type { EffectsView, ProjectileOptions } from "../types";
 
 const UNIT_Y = GROUND_Y - 22;
@@ -47,7 +47,7 @@ export class BattleEffects implements EffectsView {
     const key = assetId ? assetKey.projectile(assetId) : "";
     const obj: Phaser.GameObjects.Image | Phaser.GameObjects.Arc =
       key && this.scene.textures.exists(key)
-        ? this.scene.add.image(fromX, startY, key).setFlipX(toX < fromX)
+        ? this.scene.add.image(fromX, startY, key).setScale(1 / ASSET_RESOLUTION)
         : this.scene.add.circle(fromX, startY, big ? 5 : 3, color);
     obj.setDepth(40);
     const distance = Math.abs(toX - fromX);
@@ -61,6 +61,8 @@ export class BattleEffects implements EffectsView {
         const t = progress.t;
         obj.x = fromX + (toX - fromX) * t;
         obj.y = startY + (UNIT_Y - startY) * t - arc * 4 * t * (1 - t);
+        // Les images regardent vers la droite : on les oriente selon la tangente de la trajectoire.
+        obj.rotation = Math.atan2(UNIT_Y - startY - arc * 4 * (1 - 2 * t), toX - fromX);
       },
       onComplete: () => obj.destroy(),
     });
@@ -105,7 +107,10 @@ export class BattleEffects implements EffectsView {
       }
       const startX = x - 120;
       const obj: Phaser.GameObjects.Image | Phaser.GameObjects.Arc = hasAsset
-        ? this.scene.add.image(startX, -20, key)
+        ? this.scene.add
+            .image(startX, -20, key)
+            .setScale(1 / ASSET_RESOLUTION)
+            .setRotation(Math.atan2(UNIT_Y + 20, x - startX))
         : this.scene.add.circle(startX, -20, look.size, look.color);
       obj.setDepth(45).setAlpha(0);
       this.scene.tweens.add({

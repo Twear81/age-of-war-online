@@ -13,6 +13,7 @@ export class BattleScenery implements SceneryView {
   private readonly sky: Phaser.GameObjects.Graphics;
   private readonly hills: Phaser.GameObjects.Graphics;
   private readonly image: Phaser.GameObjects.Image;
+  private readonly ground: Phaser.GameObjects.Graphics;
   private age = -1;
 
   constructor(private readonly scene: Phaser.Scene) {
@@ -21,6 +22,7 @@ export class BattleScenery implements SceneryView {
     this.image = scene.add.image(0, 0, "__DEFAULT").setOrigin(0, 0).setDepth(-25).setVisible(false);
 
     const ground = scene.add.graphics().setDepth(-10);
+    this.ground = ground;
     ground.fillStyle(0x3b3326, 1);
     ground.fillRect(0, GROUND_Y, WORLD_WIDTH, VIEW_HEIGHT - GROUND_Y);
     ground.fillStyle(0x5a4c36, 1);
@@ -43,9 +45,11 @@ export class BattleScenery implements SceneryView {
     const hasImage = this.scene.textures.exists(key);
     this.image.setVisible(hasImage);
     this.hills.setVisible(!hasImage);
+    // Le décor fourni couvre toute la hauteur, sol compris (docs/assets.md).
+    this.ground.setVisible(!hasImage);
     if (hasImage) {
       this.image.setTexture(key);
-      this.image.setDisplaySize(WORLD_WIDTH, GROUND_Y);
+      this.image.setDisplaySize(WORLD_WIDTH, VIEW_HEIGHT);
     }
 
     this.sky.clear();

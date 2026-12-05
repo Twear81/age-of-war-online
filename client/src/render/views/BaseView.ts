@@ -1,7 +1,7 @@
 import { AGES, BALANCE, getTurretDef, MAX_TURRET_SLOTS } from "@aow/shared";
 import Phaser from "phaser";
 import { assetKey } from "../../assets/resolve";
-import { BASE_HEIGHT, FONT, GROUND_Y, worldX } from "../layout";
+import { ASSET_RESOLUTION, BASE_HEIGHT, FONT, GROUND_Y, worldX } from "../layout";
 import { ageColor, hpColor, playerColor } from "../palette";
 import type { BaseView } from "../types";
 
@@ -114,7 +114,7 @@ export class BattleBaseView implements BaseView {
     this.image.setVisible(hasImage);
     if (hasImage) {
       this.image.setTexture(key);
-      this.image.setScale((BASE_HEIGHT * 1.15) / Math.max(1, this.image.height));
+      this.image.setScale(1 / ASSET_RESOLUTION);
     }
   }
 
@@ -138,7 +138,7 @@ export class BattleBaseView implements BaseView {
         .image(0, 6, key)
         .setOrigin(0.5, 1)
         .setFlipX(this.dir < 0);
-      img.setScale(34 / Math.max(1, img.height));
+      img.setScale(1 / ASSET_RESOLUTION);
       slot.turret.add(img);
       return;
     }

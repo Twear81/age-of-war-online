@@ -478,7 +478,6 @@ kbd {
 .action-icon img {
   max-width: 40px;
   max-height: 38px;
-  image-rendering: pixelated;
 }
 .action-label {
   font-size: 11px;

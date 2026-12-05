@@ -7,6 +7,8 @@ import type { RemoteUnit } from "../net/types";
  */
 export interface UnitView {
   readonly id: number;
+  /** Identifiant de données de l'unité (`clubman`…), pour choisir ses sons. */
+  readonly unitId: string;
   /** Abscisse actuellement affichée (après interpolation). */
   readonly x: number;
   setX(x: number): void;

@@ -18,6 +18,8 @@ client Preact (interface) + Phaser 4 (champ de bataille) (`client`).
 | `npm start`           | Lance le serveur de production (sert le client + WebSocket sur un seul port)                     |
 | `npm run e2e`         | Bot de bout en bout : lance un serveur, deux clients jouent jusqu'à la victoire                  |
 | `npm run e2e:browser` | Après `build` : deux onglets Chromium (Playwright) jouent, captures dans `test-results/browser/` |
+| `npm run assets:sfx`  | Régénère les bruitages par synthèse (`scripts/assets/`, ffmpeg requis)                           |
+| `npm run assets:art`  | Régénère les graphismes (`scripts/assets/art/`, rendu Chromium via Playwright)                   |
 
 ## Invariants d'architecture (non négociables)
 
