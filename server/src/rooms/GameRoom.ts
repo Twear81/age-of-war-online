@@ -46,6 +46,8 @@ export class GameRoom extends Room<{ state: GameStateSchema }> {
     buyTurret: (client: Client, payload: unknown) => this.onCommand(client, "buyTurret", payload),
     sellTurret: (client: Client, payload: unknown) => this.onCommand(client, "sellTurret", payload),
     buySlot: (client: Client, payload: unknown) => this.onCommand(client, "buySlot", payload),
+    cancelSpawn: (client: Client, payload: unknown) =>
+      this.onCommand(client, "cancelSpawn", payload),
     special: (client: Client, payload: unknown) => this.onCommand(client, "special", payload),
     evolve: (client: Client, payload: unknown) => this.onCommand(client, "evolve", payload),
     rematch: (client: Client) => this.onRematch(client),

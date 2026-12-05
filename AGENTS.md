@@ -26,7 +26,7 @@ client Preact (interface) + Phaser 4 (champ de bataille) (`client`).
 1. **Toute la logique de jeu vit dans `shared/src/sim`** (fonctions pures, déterministes, sans horloge ni aléatoire).
 2. **Le serveur est l'unique autorité** : il appelle `step()` à 20 ticks/s et `applyCommand()` pour chaque commande reçue.
 3. **Le client ne fait jamais tourner de simulation qui fasse autorité** : il envoie des commandes et interpole l'état reçu.
-4. **Le client n'envoie que des commandes** (`spawn`, `buyTurret`, `sellTurret`, `evolve`, `rematch`). Tout est revalidé côté serveur.
+4. **Le client n'envoie que des commandes** (`spawn`, `cancelSpawn`, `buyTurret`, `sellTurret`, `buySlot`, `evolve`, `special`, `rematch`). Tout est revalidé côté serveur.
 5. **Toutes les valeurs d'équilibrage sont dans `shared/src/data`** — jamais de nombre magique de gameplay ailleurs.
 6. **`shared` n'importe ni Colyseus, ni Phaser, ni Node** (aucune dépendance réseau/rendu).
 7. **Le rendu est isolé** : une vue par type d'entité dans `client/src/render/` ; les assets se déposent par convention

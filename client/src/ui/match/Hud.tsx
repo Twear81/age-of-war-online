@@ -1,7 +1,8 @@
-import { AGES, getAgeDef, getSpecialDef, getUnitDef, MAX_AGE } from "@aow/shared";
+import { AGES, BALANCE, getAgeDef, getSpecialDef, getUnitDef, MAX_AGE } from "@aow/shared";
 import { useState } from "preact/hooks";
 import type { MatchSession } from "../../app/session";
 import { openMenu } from "../../app/store";
+import { portraitUrl } from "../../assets/manifest";
 import type { RemotePlayer } from "../../net/types";
 import { fmt, fmtSeconds } from "../format";
 import { Icon, RoleGlyph } from "../icons";
@@ -10,7 +11,10 @@ import { AudioControls } from "./AudioControls";
 import { perform } from "./actions";
 import { Minimap } from "./Minimap";
 
-/** HUD de partie : ressources (haut gauche), production (haut centre), actions (haut droite), mini-carte. */
+/**
+ * HUD de partie : ressources (haut gauche), production (haut centre), actions puis attaque spéciale
+ * (haut droite), mini-carte (bas centre), abandon (bas gauche), audio (bas droite).
+ */
 export function Hud({ session }: { session: MatchSession }) {
   void session.version.value; // re-rendu à chaque patch d'état
   const state = session.state;
@@ -22,9 +26,9 @@ export function Hud({ session }: { session: MatchSession }) {
   return (
     <div class={`hud ${playing ? "" : "hud-idle"}`}>
       <ResourcePanel me={me} foe={foe} seat={session.mySeat() ?? 0} />
-      <ProductionPanel me={me} />
+      <ProductionPanel session={session} me={me} />
       <ActionBar session={session} me={me} />
-      <SpecialButton session={session} me={me} />
+      <SpecialPanel session={session} me={me} />
       <Minimap session={session} />
       <AudioControls />
       <ForfeitButton session={session} />
@@ -99,14 +103,17 @@ function BaseLine({
   );
 }
 
-function ProductionPanel({ me }: { me: RemotePlayer }) {
+function ProductionPanel({ session, me }: { session: MatchSession; me: RemotePlayer }) {
   const queue = Array.from(me.queue);
   const head = queue[0];
   const headDef = head ? getUnitDef(head.unitId) : undefined;
   const progress = head && headDef ? 1 - head.remaining / headDef.buildTime : 0;
-  const slots = Array.from({ length: 5 }, (_, position) => ({ position, item: queue[position] }));
+  const slots = Array.from({ length: BALANCE.maxQueueSize }, (_, position) => ({
+    position,
+    item: queue[position],
+  }));
   return (
-    <div class="panel production" data-testid="production">
+    <div class="panel production" data-ui data-testid="production">
       <div class="production-label">
         {headDef
           ? head && head.remaining <= 0
@@ -120,10 +127,27 @@ function ProductionPanel({ me }: { me: RemotePlayer }) {
       <div class="queue">
         {slots.map(({ position, item }) => {
           const def = item ? getUnitDef(item.unitId) : undefined;
+          if (!def) return <div key={position} class="queue-slot" />;
+          const url = portraitUrl(def.id);
           return (
-            <div key={position} class={`queue-slot ${def ? "filled" : ""}`} title={def?.name}>
-              {def ? <RoleGlyph role={def.role} size={18} /> : null}
-            </div>
+            <button
+              key={position}
+              type="button"
+              class="queue-slot filled"
+              data-testid={`queue-${position}`}
+              title={`${def.name} — cliquer pour annuler (+${fmt(def.cost)} or)`}
+              aria-label={`Annuler ${def.name}`}
+              onClick={() => perform(session, { type: "cancelSpawn", position })}
+            >
+              {url ? (
+                <img src={url} alt="" draggable={false} />
+              ) : (
+                <RoleGlyph role={def.role} size={18} />
+              )}
+              <span class="queue-cancel" aria-hidden="true">
+                ✕
+              </span>
+            </button>
           );
         })}
       </div>
@@ -131,29 +155,35 @@ function ProductionPanel({ me }: { me: RemotePlayer }) {
   );
 }
 
-function SpecialButton({ session, me }: { session: MatchSession; me: RemotePlayer }) {
+/** Attaque spéciale : sous la barre d'actions, jauge qui se remplit et icône du pouvoir de l'âge. */
+function SpecialPanel({ session, me }: { session: MatchSession; me: RemotePlayer }) {
   // Colyseus mute l'état sur place : lire la version abonne ce composant à chaque patch.
   void session.version.value;
   const def = getSpecialDef(getAgeDef(me.age).special);
   if (!def) return null;
   const ready = me.specialCooldown <= 0;
-  const ratio = ready ? 1 : 1 - me.specialCooldown / def.cooldown;
+  const ratio = ready ? 1 : Math.max(0, Math.min(1, 1 - me.specialCooldown / def.cooldown));
+  const url = portraitUrl(def.id);
   return (
     <button
       type="button"
       class={`special ${ready ? "ready" : ""}`}
       data-ui
       data-testid="special"
-      style={{ "--progress": `${ratio * 360}deg` }}
       onClick={() => perform(session, { type: "special" })}
       aria-label={`Attaque spéciale : ${def.name}`}
     >
-      <span class="special-ring">
-        <Icon.special size={30} />
+      <span class="special-icon">
+        {url ? <img src={url} alt="" draggable={false} /> : <Icon.special size={30} />}
       </span>
-      <span class="special-text">
-        <strong>{def.name}</strong>
-        <small>{ready ? "Prête" : fmtSeconds(Math.ceil(me.specialCooldown))}</small>
+      <span class="special-body">
+        <span class="special-head">
+          <strong>{def.name}</strong>
+          <small>{ready ? "Prête !" : fmtSeconds(Math.ceil(me.specialCooldown))}</small>
+        </span>
+        <span class="bar special-bar">
+          <span class="bar-fill" style={{ width: `${ratio * 100}%` }} />
+        </span>
       </span>
       <kbd>Espace</kbd>
     </button>

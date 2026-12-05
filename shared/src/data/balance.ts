@@ -4,10 +4,10 @@ export const BALANCE = {
   tickRate: 20,
 
   // ── Terrain (unités de monde, axe X uniquement) ───────────────────
-  /** Longueur du terrain (environ deux écrans : la caméra défile). */
-  fieldWidth: 2400,
+  /** Longueur du terrain (un écran et un tiers : la caméra défile un peu, les combats arrivent vite). */
+  fieldWidth: 1700,
   /** Position X du centre de la base de chaque joueur [joueur 0, joueur 1]. */
-  baseX: [80, 2320] as const,
+  baseX: [80, 1620] as const,
   /** Largeur d'une base. */
   baseWidth: 90,
   /** Distance entre le centre de la base et le point d'apparition des unités. */
@@ -19,6 +19,8 @@ export const BALANCE = {
   startingGold: 175,
   /** Taille maximale de la file de production. */
   maxQueueSize: 5,
+  /** Part du prix rendue quand on annule une unité de la file (même en cours de production). */
+  cancelRefundRatio: 1,
   /** Part du prix rendue à la revente d'une tourelle. */
   turretSellRatio: 0.5,
   /**

@@ -761,3 +761,350 @@ add(
   },
   -1.5,
 );
+
+// ------------------------------------------------------------------ sons propres aux unités
+// Chaque ère a sa matière sonore (préhistoire : bois, os, cris d'animaux ; médiéval : acier, cordes, cor ;
+// renaissance : poudre noire, tambour ; moderne : armes automatiques, moteurs ; futur : énergie). Les
+// unités dont le son d'ère ne convient pas (char, couleuvrinier, raptor, méca…) ont leur propre variante :
+// `shot-<unitId>` est choisi avant `shot-<ère>` par le client.
+
+/** Bois frappé (massue, catapulte). */
+function woodKnock(freq: number, seed: number, decay = 0.05): Buf {
+  return modal(
+    freq,
+    [
+      [1, 1, decay],
+      [2.8, 0.55, decay * 0.7],
+      [5.4, 0.25, decay * 0.4],
+    ],
+    decay * 4,
+    seed,
+  );
+}
+
+/** Métal qui sonne (armure, lame, coque de char). */
+function metalRing(freq: number, seed: number, decay = 0.2): Buf {
+  return modal(
+    freq,
+    [
+      [1, 1, decay],
+      [2.76, 0.7, decay * 0.75],
+      [5.4, 0.45, decay * 0.5],
+      [8.93, 0.25, decay * 0.3],
+      [1.007, 0.6, decay * 1.1],
+    ],
+    decay * 2.5,
+    seed,
+  );
+}
+
+/** Grognement / cri synthétique : dents de scie filtrée par deux formants, hauteur glissante. */
+function voice(f0: number, f1: number, dur: number, formants: [number, number], seed: number): Buf {
+  const src = osc({
+    wave: "saw",
+    freq: expRamp(f0, f1, dur),
+    dur,
+    vibrato: { rate: 9, depth: 0.03 },
+  });
+  const a = bandpass(src.slice(), formants[0], 3);
+  const b = bandpass(src.slice(), formants[1], 4);
+  const breath = noise(dur, seed, "pink");
+  bandpass(breath, formants[1], 2);
+  const out = layer([a, 0, 0.9], [b, 0, 0.6], [breath, 0, 0.25]);
+  saturate(out, 1.6);
+  return applyEnv(out, ahrEnv(0.015, dur * 0.45, dur * 0.25));
+}
+
+/** Corde tendue relâchée (arc lourd, arbalète, baliste). */
+function twang(freq: number, seed: number, dur = 0.4): Buf {
+  const s = pluck(freq, dur, seed, 0.993, 0.62);
+  lowpass(s, 2400);
+  return applyEnv(s, adEnv(0.001, dur / 4));
+}
+
+/** Grincement de bois (bras de catapulte, trébuchet). */
+function creak(dur: number, seed: number): Buf {
+  const src = osc({ wave: "saw", freq: (t) => 55 + 25 * Math.sin(t * 31), dur });
+  bandpass(src, 900, 6);
+  const grit = debris(dur, seed, 10);
+  return applyEnv(layer([src, 0, 0.5], [grit, 0, 0.4]), ahrEnv(0.03, dur * 0.6, dur * 0.2));
+}
+
+/** Rafale de coups de feu. */
+function burst(count: number, gap: number, seed: number, one: (seed: number) => Buf): Buf {
+  const parts: [Buf, number, number][] = [];
+  for (let i = 0; i < count; i++) parts.push([one(seed + i * 3), i * gap, 1 - i * 0.08]);
+  return layer(...parts);
+}
+
+const rifleCrack = (seed: number) =>
+  withReverb(
+    layer(
+      [click(0.006, seed, 1800), 0, 1],
+      [blast(0.12, seed + 1, 7000, 900, 0.018), 0, 0.9],
+      [thump(150, 60, 0.1, 0.025), 0, 0.6],
+    ),
+    0.3,
+    { size: 0.78, damp: 0.6, tail: 0.4 },
+  );
+
+/** Décharge d'énergie (laser, plasma) : `low` donne le poids. */
+function energyShot(f0: number, f1: number, dur: number, low: number, seed: number): Buf {
+  const beam = osc({
+    wave: "saw",
+    freq: expRamp(f0, f1, dur),
+    dur,
+    fm: { ratio: 1.5, index: expRamp(3, 0.2, dur) },
+  });
+  lowpass(beam, expRamp(8000, 600, dur), 2);
+  applyEnv(beam, adEnv(0.002, dur / 3));
+  const sizzle = noise(dur, seed);
+  bandpass(sizzle, 5500, 1.5);
+  applyEnv(sizzle, adEnv(0.002, dur / 4));
+  return withReverb(
+    layer([beam, 0, 0.6], [sizzle, 0, 0.3], [thump(low, low / 2.2, dur, dur / 3), 0, 0.8]),
+    0.3,
+    { tail: 0.6 },
+  );
+}
+
+/** Mise à feu d'une pièce d'artillerie : détonation grave + onde qui roule. */
+function cannonBoom(seed: number, size: number): Buf {
+  const boom = powder(seed, size);
+  lowpass(boom, 1600);
+  const rumble = noise(1.2 * size, seed + 9, "brown");
+  lowpass(rumble, 200);
+  applyEnv(rumble, adEnv(0.01, 0.4 * size));
+  return layer([boom, 0, 1], [thump(70, 25, 0.7 * size, 0.2 * size), 0, 1], [rumble, 0, 0.7]);
+}
+
+/** Petit sort : montée scintillante (téléportation du futur). */
+function shimmer(seed: number): Buf {
+  const sweep = osc({
+    freq: expRamp(300, 2400, 0.45),
+    dur: 0.5,
+    vibrato: { rate: 22, depth: 0.04 },
+  });
+  applyEnv(sweep, ahrEnv(0.05, 0.25, 0.1));
+  const sparkle = debris(0.5, seed, 16, true);
+  highpass(sparkle, 3000);
+  return withReverb(layer([sweep, 0, 0.35], [sparkle, 0.05, 0.6]), 0.45, { tail: 0.8 });
+}
+
+/** Petit tambour à main (préhistoire). */
+function handDrum(freq: number, seed: number): Buf {
+  return layer(
+    [thump(freq * 1.6, freq, 0.3, 0.07), 0, 1],
+    [woodKnock(freq * 2.3, seed, 0.03), 0, 0.3],
+    [click(0.015, seed + 1, 1200), 0, 0.4],
+  );
+}
+
+/** Caisse claire (roulements militaires). */
+function snare(seed: number): Buf {
+  const rattle = noise(0.2, seed);
+  bandpass(rattle, 3500, 0.8);
+  applyEnv(rattle, adEnv(0.001, 0.05));
+  return layer([rattle, 0, 0.8], [thump(220, 150, 0.1, 0.03), 0, 0.6]);
+}
+
+const UNIT_SOUNDS: Record<string, () => Buf> = {
+  // ── Préhistoire
+  "hit-melee-clubman": () =>
+    layer(
+      [thump(130, 48, 0.2, 0.06), 0, 1],
+      [woodKnock(260, 1001, 0.06), 0, 0.7],
+      [click(0.02, 1002, 900), 0, 0.5],
+    ),
+  "hit-melee-dinoRider": () =>
+    layer(
+      [voice(95, 70, 0.32, [420, 900], 1011), 0, 0.7],
+      [click(0.01, 1012, 3000), 0.12, 0.9],
+      [woodKnock(1300, 1013, 0.02), 0.12, 0.6],
+      [click(0.01, 1014, 3000), 0.17, 0.6],
+    ),
+  "death-clubman": () =>
+    layer([voice(170, 90, 0.28, [650, 1100], 1021), 0, 0.5], [bodyFall(1022), 0.12, 1]),
+  "death-slinger": () =>
+    layer([voice(210, 110, 0.25, [700, 1200], 1031), 0, 0.45], [bodyFall(1032), 0.1, 1]),
+  "death-dinoRider": () =>
+    withReverb(
+      layer(
+        [voice(900, 380, 0.6, [1400, 2600], 1041), 0, 0.7],
+        [bodyFall(1042), 0.3, 1.2],
+        [thump(70, 30, 0.4, 0.12), 0.32, 0.9],
+      ),
+      0.25,
+      { tail: 0.7 },
+    ),
+  "spawn-prehistory": () =>
+    withReverb(
+      layer(
+        [handDrum(90, 1051), 0, 1],
+        [handDrum(120, 1052), 0.14, 0.8],
+        [handDrum(90, 1053), 0.28, 1],
+      ),
+      0.25,
+      { tail: 0.6 },
+    ),
+  // ── Médiéval
+  "hit-melee-knight": () =>
+    withReverb(
+      layer(
+        [click(0.012, 1101, 3500), 0, 0.8],
+        [metalRing(420, 1102, 0.25), 0, 0.5],
+        [thump(110, 45, 0.25, 0.08), 0, 0.9],
+        [debris(0.25, 1103, 9, true), 0.02, 0.6],
+      ),
+      0.2,
+      { tail: 0.6 },
+    ),
+  "death-knight": () =>
+    withReverb(
+      layer(
+        [voice(700, 380, 0.7, [900, 2200], 1111), 0, 0.45],
+        [debris(0.5, 1112, 18, true), 0.25, 1],
+        [thump(80, 32, 0.45, 0.14), 0.25, 1],
+        [metalRing(300, 1113, 0.3), 0.27, 0.4],
+      ),
+      0.25,
+      { tail: 0.8 },
+    ),
+  "spawn-medieval": () => {
+    const horn = brass(196, 0.35, 1121);
+    lowpass(horn, 1800);
+    return withReverb(layer([horn, 0, 0.6], [snare(1122), 0, 0.3]), 0.4, { tail: 1 });
+  },
+  // ── Renaissance
+  "shot-musketeer": () =>
+    layer(
+      [click(0.01, 1201, 2500), 0, 0.6],
+      [metalRing(2600, 1202, 0.02), 0, 0.2],
+      [powder(1203, 1.1), 0.05, 1],
+    ),
+  "shot-cannon": () => cannonBoom(1211, 1.8),
+  "death-cannon": () =>
+    withReverb(
+      layer(
+        [debris(0.6, 1221, 24), 0, 1],
+        [thump(90, 35, 0.4, 0.12), 0, 1],
+        [woodKnock(180, 1222, 0.08), 0, 0.6],
+        [metalRing(340, 1223, 0.25), 0.05, 0.35],
+      ),
+      0.3,
+      { tail: 0.8 },
+    ),
+  "spawn-renaissance": () =>
+    withReverb(
+      layer(
+        ...[0, 0.06, 0.12, 0.18, 0.24, 0.3].map(
+          (t, i) => [snare(1231 + i), t, 0.5 + i * 0.08] as [Buf, number, number],
+        ),
+        [timpani(98, 0.5), 0.36, 0.9],
+      ),
+      0.3,
+      { tail: 0.7 },
+    ),
+  // ── Moderne
+  "hit-melee-commando": () =>
+    layer(
+      [whoosh(0.12, 1301, 2000, 6500, 3), 0, 0.6],
+      [thump(140, 60, 0.12, 0.03), 0.08, 0.9],
+      [click(0.012, 1302, 1500), 0.08, 0.5],
+    ),
+  "shot-rifleman": () => burst(3, 0.085, 1311, rifleCrack),
+  "shot-tank": () =>
+    withReverb(
+      layer(
+        [cannonBoom(1321, 1.6), 0, 1],
+        [metalRing(150, 1322, 0.35), 0, 0.35],
+        [debris(0.3, 1323, 8, true), 0.03, 0.4],
+      ),
+      0.25,
+      { tail: 1 },
+    ),
+  "death-tank": () => layer([explosion(1331, 1.1), 0, 1], [debris(0.8, 1332, 20, true), 0.05, 0.6]),
+  "spawn-modern": () =>
+    layer(
+      [click(0.01, 1341, 2500), 0, 0.7],
+      [metalRing(1800, 1342, 0.03), 0, 0.3],
+      [click(0.01, 1343, 2000), 0.12, 0.8],
+      [metalRing(1400, 1344, 0.04), 0.12, 0.35],
+      [thump(120, 60, 0.1, 0.03), 0.12, 0.4],
+    ),
+  // ── Futur
+  "shot-mech": () => energyShot(700, 90, 0.4, 70, 1401),
+  "hit-melee-titan": () =>
+    withReverb(
+      layer(
+        [thump(70, 22, 0.8, 0.25), 0, 1],
+        [explosion(1411, 0.5, false), 0, 0.6],
+        [energyShot(2400, 120, 0.3, 50, 1412), 0, 0.6],
+      ),
+      0.35,
+      { tail: 1.2 },
+    ),
+  "death-mech": () =>
+    layer([explosion(1421, 1), 0, 1], [energyShot(1800, 60, 0.5, 40, 1422), 0, 0.6]),
+  "death-titan": () =>
+    layer([explosion(1431, 1.4), 0, 1], [energyShot(1500, 40, 0.8, 35, 1432), 0, 0.7]),
+  "spawn-future": () => shimmer(1441),
+  // ── Tourelles
+  "turret-shot-slingTower": () =>
+    layer([click(0.012, 1501, 2000), 0, 0.5], [whoosh(0.35, 1502, 400, 1800, 3), 0.01, 1]),
+  "turret-shot-boneBallista": () =>
+    withReverb(
+      layer(
+        [twang(55, 1511, 0.5), 0, 0.9],
+        [woodKnock(320, 1512, 0.04), 0, 0.6],
+        [whoosh(0.3, 1513, 1500, 4500, 3), 0.03, 0.5],
+      ),
+      0.2,
+      { tail: 0.5 },
+    ),
+  "turret-shot-crossbowTower": () =>
+    layer(
+      [twang(110, 1521, 0.3), 0, 0.8],
+      [click(0.008, 1522, 3500), 0, 0.6],
+      [whoosh(0.2, 1523, 3000, 6500, 4), 0.02, 0.45],
+    ),
+  "turret-shot-trebuchet": () =>
+    withReverb(
+      layer(
+        [creak(0.5, 1531), 0, 0.8],
+        [thump(90, 40, 0.35, 0.1), 0.45, 1],
+        [whoosh(0.6, 1532, 250, 1100, 2), 0.45, 0.8],
+      ),
+      0.25,
+      { tail: 0.7 },
+    ),
+  "turret-shot-mortar": () =>
+    layer(
+      [thump(120, 60, 0.3, 0.06), 0, 1],
+      [metalRing(240, 1541, 0.15), 0, 0.4],
+      [powder(1542, 0.8), 0, 0.7],
+    ),
+  "turret-shot-bombard": () => cannonBoom(1551, 2.4),
+  "turret-shot-machineGun": () => burst(5, 0.06, 1561, rifleCrack),
+  "turret-shot-rocketLauncher": () => {
+    const hiss = noise(0.7, 1571);
+    bandpass(hiss, expRamp(1500, 4500, 0.5), 1.2);
+    applyEnv(hiss, ahrEnv(0.01, 0.35, 0.15));
+    return withReverb(
+      layer([click(0.01, 1572, 1500), 0, 0.6], [thump(100, 50, 0.2, 0.05), 0, 0.7], [hiss, 0, 0.8]),
+      0.3,
+      {
+        tail: 0.6,
+      },
+    );
+  },
+  "turret-shot-howitzer": () => cannonBoom(1581, 2.8),
+  "turret-shot-laserTurret": () => energyShot(2600, 1200, 0.12, 120, 1591),
+  "turret-shot-ionCannon": () =>
+    layer([shimmer(1601), 0, 0.5], [energyShot(900, 120, 0.45, 60, 1602), 0.25, 1]),
+  "turret-shot-plasmaTower": () =>
+    layer([energyShot(500, 50, 0.7, 45, 1611), 0, 1], [explosion(1612, 0.4, false), 0.05, 0.4]),
+};
+for (const [key, make] of Object.entries(UNIT_SOUNDS)) {
+  add(key, make, key.startsWith("spawn") ? -6 : key.startsWith("death") ? -4 : -2);
+}

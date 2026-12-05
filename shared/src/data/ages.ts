@@ -8,7 +8,7 @@ export const AGES: readonly AgeDef[] = [
   {
     id: "prehistory",
     name: "Préhistoire",
-    xpToNextAge: 1500,
+    xpToNextAge: 2100,
     baseMaxHp: 1000,
     passiveGoldPerSecond: 2.5,
     units: ["clubman", "slinger", "dinoRider"],
@@ -19,7 +19,7 @@ export const AGES: readonly AgeDef[] = [
   {
     id: "medieval",
     name: "Médiéval",
-    xpToNextAge: 6000,
+    xpToNextAge: 8400,
     baseMaxHp: 2200,
     passiveGoldPerSecond: 6,
     units: ["swordsman", "archer", "knight"],
@@ -30,7 +30,7 @@ export const AGES: readonly AgeDef[] = [
   {
     id: "renaissance",
     name: "Renaissance",
-    xpToNextAge: 22_000,
+    xpToNextAge: 31_000,
     baseMaxHp: 4800,
     passiveGoldPerSecond: 16,
     units: ["duelist", "musketeer", "cannon"],
@@ -41,7 +41,7 @@ export const AGES: readonly AgeDef[] = [
   {
     id: "modern",
     name: "Moderne",
-    xpToNextAge: 80_000,
+    xpToNextAge: 112_000,
     baseMaxHp: 10_500,
     passiveGoldPerSecond: 45,
     units: ["commando", "rifleman", "tank"],

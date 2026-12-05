@@ -3,6 +3,7 @@ import type { Command } from "@aow/shared";
 /** Messages client → serveur acceptés (voir docs/protocol.md). */
 export const COMMAND_MESSAGES = [
   "spawn",
+  "cancelSpawn",
   "buyTurret",
   "sellTurret",
   "buySlot",
@@ -18,6 +19,10 @@ export function parseCommand(type: CommandMessage, payload: unknown): Command | 
     case "spawn": {
       const unitId = parseId(fields?.unitId);
       return unitId === null ? null : { type: "spawn", unitId };
+    }
+    case "cancelSpawn": {
+      const position = parseSlot(fields?.position);
+      return position === null ? null : { type: "cancelSpawn", position };
     }
     case "buyTurret": {
       const turretId = parseId(fields?.turretId);

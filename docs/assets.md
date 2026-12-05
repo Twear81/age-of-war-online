@@ -15,24 +15,26 @@ Les images fournies sont **générées par code** (`npm run assets:art`, sources
 voir [ADR-0006](decisions/0006-assets-generes-par-code.md)). Galerie après génération :
 `test-results/assets/art.html`.
 
-| Dossier        | Identifiant                                                  | Utilisation                                           |
-| -------------- | ------------------------------------------------------------ | ----------------------------------------------------- |
-| `units/`       | id d'unité (`clubman`, `tank`…)                              | sprite de l'unité sur le terrain                      |
-| `turrets/`     | id de tourelle (`slingTower`…)                               | tourelle posée sur la base                            |
-| `bases/`       | id d'âge (`prehistory`, `medieval`…)                         | base du joueur pour cet âge                           |
-| `backgrounds/` | id d'âge                                                     | décor plein cadre (ciel, collines **et sol**)         |
-| `projectiles/` | id de l'unité ou tourelle qui tire, ou id d'attaque spéciale | projectile d'un tir, ou projectile d'attaque spéciale |
-| `portraits/`   | id d'unité ou de tourelle                                    | icône des boutons de la barre d'actions               |
+| Dossier        | Identifiant                                                        | Utilisation                                           |
+| -------------- | ------------------------------------------------------------------ | ----------------------------------------------------- |
+| `units/`       | id d'unité (`clubman`, `tank`…)                                    | sprite de l'unité sur le terrain                      |
+| `turrets/`     | id de tourelle (`slingTower`…)                                     | tourelle posée sur la base                            |
+| `bases/`       | `<âge>-<camp>` (`medieval-0` bleu, `medieval-1` rouge) ou id d'âge | base du joueur pour cet âge, à ses couleurs           |
+| `backgrounds/` | id d'âge                                                           | décor plein cadre (ciel, collines **et sol**)         |
+| `projectiles/` | id de l'unité ou tourelle qui tire, ou id d'attaque spéciale       | projectile d'un tir, ou projectile d'attaque spéciale |
+| `portraits/`   | id d'unité, de tourelle ou d'attaque spéciale                      | icône des boutons et du panneau d'attaque spéciale    |
 
 - Formats : `webp` (prioritaire) ou `png`.
 - **Échelle : 3 px par unité de monde** (`ASSET_RESOLUTION` dans `client/src/render/layout.ts`). Les unités,
   tourelles, bases et projectiles sont affichés à l'échelle 1/3, sans recadrage : une unité de 22 de large
-  mesure environ 66 px de large dans son image. Le décor fait 2400 × 720 (taille du monde, affiché tel quel).
+  mesure environ 66 px de large dans son image. Le décor fait 1700 × 720 (taille du monde, affiché tel quel).
 - Les sprites **regardent vers la droite** ; ceux du joueur de droite sont retournés automatiquement.
 - Point d'ancrage : bas-centre (les pieds sur le sol) pour unités, tourelles et bases ; centre pour les
   projectiles, orientés selon leur trajectoire.
 - Bases : les emplacements de tourelle sont sur le flanc droit, à 55 unités du centre, aux hauteurs
   −62, −100, −138, −176 (consoles dessinées à ces endroits).
+- Bases : une image par camp ; drapeaux, tentures et lumières prennent la couleur du joueur (bleu ou rouge).
+  À défaut, `bases/<âge>.png` sert aux deux camps.
 - Portraits : 80 × 76 px (affichés à 40 × 38).
 
 ### Direction artistique
@@ -96,7 +98,7 @@ pour l'encodage). Écoute rapide : `test-results/assets/sounds.html` après gén
 
 | Clé                                | Déclencheur                                            |
 | ---------------------------------- | ------------------------------------------------------ |
-| `spawn`                            | une de vos unités sort de la base                      |
+| `spawn`                            | une de vos unités sort de la base (variante par âge)   |
 | `hit-melee`                        | coup au corps à corps                                  |
 | `shot`                             | tir d'une unité à distance                             |
 | `turret-shot`                      | tir de tourelle                                        |
@@ -111,7 +113,8 @@ pour l'encodage). Écoute rapide : `test-results/assets/sounds.html` après gén
 | `reject`                           | commande refusée (or insuffisant…)                     |
 
 **Variantes.** `hit-melee`, `shot`, `turret-shot` et `death` se déclinent par unité/tourelle puis par âge ;
-le premier fichier présent est joué : `shot-tank` → `shot-modern` → `shot`. Les variantes fournies :
+le premier fichier présent est joué : `shot-tank` → `shot-modern` → `shot`. `spawn` se décline par âge
+(`spawn-medieval`…). Chaque âge a sa matière sonore :
 
 | Âge           | Matière sonore                                 |
 | ------------- | ---------------------------------------------- |
@@ -120,6 +123,13 @@ le premier fichier présent est joué : `shot-tank` → `shot-modern` → `shot`
 | `renaissance` | rapière, poudre noire (mousquet, canon)        |
 | `modern`      | coups secs, armes à feu modernes, obusier      |
 | `future`      | lame d'énergie, plasma, canon ionique          |
+
+Variantes propres à une unité ou une tourelle, quand le son de l'âge ne lui ressemble pas : massue, morsure
+et cri du raptor, cris de chute, chevalier (lance, armure qui s'effondre), mousquet à silex, coup de canon
+du couleuvrinier, couteau du commando, rafale du tireur, canon du char, laser lourd du méca, marteau du
+titan, explosions du char / méca / titan ; tourelles : fronde, baliste, arbalète, trébuchet, mortier,
+bombarde, mitrailleuse, lance-roquettes, obusier, laser, canon ionique, plasma. Apparition : tambours
+(préhistoire), cor (médiéval), roulement de caisse claire (renaissance), culasse (moderne), téléportation (futur).
 
 **Mixage en jeu.** Chaque lecture varie de ±5 % en hauteur (pas de répétition mécanique) ; les sons sont
 atténués et latéralisés (stéréo) selon leur position par rapport à la caméra ; un même son est limité à
@@ -135,4 +145,6 @@ des fichiers non redistribuables, les monter dans l'image Docker au lieu de les 
 ### Crédits
 
 - Graphismes et bruitages : générés par le projet (`scripts/assets/`), même licence que le code.
-- Aucun asset tiers pour l'instant.
+- Musique de partie : « Glorious Morning », Waterflame. Morceau sous droits d'auteur, **non versionné**
+  (`client/src/assets/files/music/` est dans `.gitignore`) : il est déposé à la main sur le poste qui construit
+  l'image Docker, et embarqué dans l'image. Un clone du dépôt joue donc sans musique.

@@ -23,6 +23,9 @@ export function perform(session: MatchSession, action: UiAction): void {
       if (unitId) session.send({ type: "spawn", unitId });
       break;
     }
+    case "cancelSpawn":
+      session.send({ type: "cancelSpawn", position: action.position });
+      break;
     case "buyTurret": {
       const turretId = age.turrets[action.index];
       if (turretId) session.send({ type: "buyTurret", turretId });

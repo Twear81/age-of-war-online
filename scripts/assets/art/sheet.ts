@@ -58,7 +58,8 @@ export function composeSheet(spec: SheetSpec) {
     });
     return {
       frames: frames.map((f, i) => ({
-        filename: `${f.tag} ${i}`,
+        // Phaser (createFromAseprite) cherche les frames par leur index : le nom doit être « 0 », « 1 »…
+        filename: String(i),
         frame: { x: px((i % cols) * w), y: px(Math.floor(i / cols) * h), w: px(w), h: px(h) },
         rotated: false,
         trimmed: false,

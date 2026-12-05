@@ -23,10 +23,9 @@ export function Overlays({ session, onQuit }: { session: MatchSession; onQuit: (
             {n}
           </div>
           <p>
-            Votre base est{" "}
-            <strong class={`seat-text-${seat ?? 0}`}>
-              {seat === 1 ? "à droite (rouge)" : "à gauche (bleu)"}
-            </strong>
+            Vous êtes{" "}
+            <strong class={`seat-text-${seat ?? 0}`}>{seat === 1 ? "rouge" : "bleu"}</strong> :
+            votre base est à gauche, l'ennemi arrive par la droite.
           </p>
         </div>
       );

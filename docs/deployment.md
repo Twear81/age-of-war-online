@@ -35,6 +35,10 @@ docker compose pull && docker compose up -d --build   # mise à jour après git 
 
 Sans Docker : `npm ci && npm run build && PORT=2567 npm start`.
 
+**Musique** : `client/src/assets/files/music/` n'est pas versionné (morceau sous droits). Déposer
+`battle.ogg` / `battle.mp3` dans ce dossier **avant** `docker build` : le contexte de build l'embarque dans l'image.
+Une image construite depuis un clone neuf tourne sans musique.
+
 ## Caddy
 
 Les WebSockets passent par `reverse_proxy` **sans configuration particulière** (Caddy gère l'upgrade HTTP/1.1).

@@ -79,6 +79,7 @@ const REASONS: Record<RejectReason | "invalid_command", string> = {
   wrong_age: "Pas disponible à cet âge",
   not_enough_gold: "Or insuffisant",
   queue_full: "File de production pleine",
+  invalid_position: "Rien à annuler à cette place",
   invalid_slot: "Emplacement inexistant",
   slot_occupied: "Emplacement déjà occupé",
   no_free_slot: "Aucun emplacement de tourelle libre",

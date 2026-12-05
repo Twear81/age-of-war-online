@@ -135,7 +135,7 @@ dans [docs/decisions/](docs/decisions/)).
 **Technique**
 
 - `step()` est déterministe et sans effet de bord externe, mais **modifie l'état reçu** (pas de copie à chaque tick).
-- Le monde fait 2400 unités (1:1 en pixels) pour une vue de 1280 px : la caméra défile (bords de l'écran, `←` `→`,
+- Le monde fait 1700 unités (1:1 en pixels) pour une vue de 1280 px : la caméra défile (bords de l'écran, `←` `→`,
   mini-carte), comme dans le genre.
 - Interface en **Preact + signals** (DOM/CSS) et Phaser limité au champ de bataille : beaucoup moins de code qu'une
   interface dessinée dans le canevas ([ADR-0005](docs/decisions/0005-ui-preact-phaser-terrain.md)).
@@ -148,7 +148,6 @@ dans [docs/decisions/](docs/decisions/)).
 
 - Noms, chiffres, visuels et sons sont **originaux** : on reprend les mécaniques du genre, pas le contenu d'un jeu
   existant ([docs/reference-analysis.md](docs/reference-analysis.md)).
-- Musique : le jeu joue en boucle `client/src/assets/files/music/battle.(ogg|mp3)` pendant la partie. **Aucune piste
-  n'est fournie** : une musique extraite de YouTube ou d'un autre jeu ne peut pas être redistribuée dans un dépôt
-  public. Déposez une piste dont vous avez les droits (composition, CC0/CC-BY, licence achetée), ou montez-la dans
-  le conteneur pour un usage privé ([docs/assets.md](docs/assets.md#droits)).
+- Musique : le jeu joue en boucle `client/src/assets/files/music/battle.(ogg|mp3)` pendant la partie, à tous les âges.
+  Ce dossier est **ignoré par git** (morceau sous droits, voir [docs/assets.md](docs/assets.md#crédits)) : déposez-y
+  votre piste avant `docker build` ; sans fichier, le jeu tourne sans musique.

@@ -46,13 +46,12 @@ export interface ProjectileOptions {
 }
 
 export interface EffectsView {
-  damageNumber(x: number, amount: number, color: number, high?: boolean): void;
   projectile(options: ProjectileOptions): void;
   impact(x: number, color: number): void;
-  /** Début d'attaque spéciale : assombrit la zone touchée. */
-  specialStart(specialId: string, fromX: number, toX: number): void;
+  /** Début d'attaque spéciale (`dir` : sens d'où vient l'attaque, vers la droite = 1). */
+  specialStart(specialId: string, fromX: number, toX: number, dir: 1 | -1): void;
   /** Une vague d'attaque spéciale tombe sur la zone. */
-  specialPulse(specialId: string, fromX: number, toX: number): void;
+  specialPulse(specialId: string, fromX: number, toX: number, dir: 1 | -1): void;
   evolve(x: number, color: number): void;
 }
 

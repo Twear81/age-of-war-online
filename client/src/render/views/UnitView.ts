@@ -2,7 +2,7 @@ import { getUnitDef, type UnitDef } from "@aow/shared";
 import Phaser from "phaser";
 import { assetKey } from "../../assets/resolve";
 import type { RemoteUnit } from "../../net/types";
-import { ASSET_RESOLUTION, GROUND_Y, worldX } from "../layout";
+import { ASSET_RESOLUTION, facing, GROUND_Y, worldX } from "../layout";
 import { ageColor, hpColor, playerColor } from "../palette";
 import type { UnitView } from "../types";
 
@@ -41,7 +41,7 @@ export class BattleUnitView implements UnitView {
     if (!def) throw new Error(`Unité inconnue : ${unit.unitId}`);
     this.def = def;
     this.id = unit.id;
-    this.dir = unit.owner === 0 ? 1 : -1;
+    this.dir = facing(unit.owner === 1 ? 1 : 0);
     const outline = playerColor(unit.owner);
     const w = def.size;
 

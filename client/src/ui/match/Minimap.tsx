@@ -3,7 +3,7 @@ import { useRef } from "preact/hooks";
 import type { MatchSession } from "../../app/session";
 import { cameraInput, cameraScroll } from "../../app/store";
 import { centerOn } from "../../game/camera";
-import { VIEW_WIDTH, WORLD_WIDTH } from "../../render/layout";
+import { mirrorX, VIEW_WIDTH, WORLD_WIDTH } from "../../render/layout";
 
 const WIDTH = 760;
 
@@ -30,7 +30,11 @@ export function Minimap({ session }: { session: MatchSession }) {
   const dots: preact.JSX.Element[] = [];
   state.units?.forEach((u) => {
     dots.push(
-      <span key={u.id} class={`mm-unit owner-${u.owner}`} style={{ left: `${u.x * scale}px` }} />,
+      <span
+        key={u.id}
+        class={`mm-unit owner-${u.owner}`}
+        style={{ left: `${mirrorX(u.x, seat) * scale}px` }}
+      />,
     );
   });
 
@@ -54,7 +58,7 @@ export function Minimap({ session }: { session: MatchSession }) {
         <span
           key={p}
           class={`mm-base owner-${p} ${p === seat ? "mine" : ""}`}
-          style={{ left: `${BALANCE.baseX[p as 0 | 1] * scale}px` }}
+          style={{ left: `${mirrorX(BALANCE.baseX[p as 0 | 1], seat) * scale}px` }}
         />
       ))}
       {dots}
