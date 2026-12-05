@@ -1,3 +1,6 @@
-import { GAME_NAME } from "@aow/shared";
+import { createServer } from "./app";
+import { config } from "./config";
 
-console.log(`${GAME_NAME} — serveur (scaffold)`);
+const server = createServer();
+await server.listen(config.port);
+console.info(`Age of War Versus — serveur prêt sur le port ${config.port}`);

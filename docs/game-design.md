@@ -30,13 +30,13 @@ Les attaques à distance sont **instantanées** (pas de projectile simulé) ; le
 
 ## Économie
 
-| Paramètre | Valeur |
-|---|---|
-| Or de départ | 175 |
-| Revenu passif | 2,5 or/s |
-| Récompense de kill | `goldReward` de l'unité tuée (≈ 1,3 × son coût) |
-| File de production | 5 unités max, l'or est débité à l'achat |
-| Revente de tourelle | 50 % du prix |
+| Paramètre           | Valeur                                          |
+| ------------------- | ----------------------------------------------- |
+| Or de départ        | 175                                             |
+| Revenu passif       | 2,5 or/s                                        |
+| Récompense de kill  | `goldReward` de l'unité tuée (≈ 1,3 × son coût) |
+| File de production  | 5 unités max, l'or est débité à l'achat         |
+| Revente de tourelle | 50 % du prix                                    |
 
 ## Expérience et âges
 
@@ -46,30 +46,30 @@ Les attaques à distance sont **instantanées** (pas de projectile simulé) ; le
 - `evolve` passe à l'âge suivant si `xp ≥ xpToNextAge`. La base gagne la différence de PV max entre les deux âges.
 - On ne peut produire que les unités de **son âge courant** ; la tourelle achetable est celle de l'âge courant.
 
-| Âge | Nom | XP pour évoluer | PV max base | Tourelle |
-|---|---|---|---|---|
-| 0 | Préhistoire | 1500 | 1000 | Lance-pierres |
-| 1 | Antiquité | — | 1600 | Baliste |
+| Âge | Nom         | XP pour évoluer | PV max base | Tourelle      |
+| --- | ----------- | --------------- | ----------- | ------------- |
+| 0   | Préhistoire | 1500            | 1000        | Lance-pierres |
+| 1   | Antiquité   | —               | 1600        | Baliste       |
 
 ## Unités
 
-| Id | Nom | Âge | Rôle | Coût | PV | Dégâts | Portée | Recharge (s) | Vitesse | Prod. (s) | Or | XP | Largeur |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| clubman | Gourdin | 0 | mêlée | 15 | 55 | 9 | 4 | 1,0 | 42 | 1,0 | 20 | 30 | 22 |
-| slinger | Frondeur | 0 | distance | 25 | 40 | 6 | 120 | 1,2 | 40 | 1,5 | 33 | 40 | 20 |
-| dinoRider | Dino | 0 | lourde | 100 | 300 | 26 | 6 | 1,6 | 30 | 4,0 | 130 | 120 | 36 |
-| swordsman | Légionnaire | 1 | mêlée | 50 | 170 | 24 | 4 | 1,0 | 44 | 1,2 | 65 | 80 | 24 |
-| archer | Archer | 1 | distance | 75 | 110 | 17 | 150 | 1,2 | 42 | 1,8 | 98 | 100 | 22 |
-| elephant | Éléphant | 1 | lourde | 300 | 950 | 70 | 8 | 1,8 | 28 | 5,0 | 390 | 300 | 44 |
+| Id        | Nom         | Âge | Rôle     | Coût | PV  | Dégâts | Portée | Recharge (s) | Vitesse | Prod. (s) | Or  | XP  | Largeur |
+| --------- | ----------- | --- | -------- | ---- | --- | ------ | ------ | ------------ | ------- | --------- | --- | --- | ------- |
+| clubman   | Gourdin     | 0   | mêlée    | 15   | 55  | 9      | 4      | 1,0          | 42      | 1,0       | 20  | 30  | 22      |
+| slinger   | Frondeur    | 0   | distance | 25   | 40  | 6      | 120    | 1,2          | 40      | 1,5       | 33  | 40  | 20      |
+| dinoRider | Dino        | 0   | lourde   | 100  | 300 | 26     | 6      | 1,6          | 30      | 4,0       | 130 | 120 | 36      |
+| swordsman | Légionnaire | 1   | mêlée    | 50   | 170 | 24     | 4      | 1,0          | 44      | 1,2       | 65  | 80  | 24      |
+| archer    | Archer      | 1   | distance | 75   | 110 | 17     | 150    | 1,2          | 42      | 1,8       | 98  | 100 | 22      |
+| elephant  | Éléphant    | 1   | lourde   | 300  | 950 | 70     | 8      | 1,8          | 28      | 5,0       | 390 | 300 | 44      |
 
 ## Tourelles
 
 Un seul emplacement par base. Il faut vendre la tourelle existante avant d'en acheter une autre.
 
-| Id | Nom | Âge | Coût | Dégâts | Portée (depuis le bord de la base) | Recharge (s) |
-|---|---|---|---|---|---|---|
-| rockThrower | Lance-pierres | 0 | 100 | 10 | 200 | 1,0 |
-| ballista | Baliste | 1 | 300 | 32 | 240 | 1,3 |
+| Id          | Nom           | Âge | Coût | Dégâts | Portée (depuis le bord de la base) | Recharge (s) |
+| ----------- | ------------- | --- | ---- | ------ | ---------------------------------- | ------------ |
+| rockThrower | Lance-pierres | 0   | 100  | 10     | 200                                | 1,0          |
+| ballista    | Baliste       | 1   | 300  | 32     | 240                                | 1,3          |
 
 ## Fin de partie
 
