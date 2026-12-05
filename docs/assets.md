@@ -48,6 +48,7 @@ Cartoon cel-shadé, identique pour tous les assets :
   tissu ; laiton, cuir et chapeaux à plume ; kaki et acier bronzé ; blanc et énergie cyan/magenta ;
 - têtes légèrement agrandies pour la lisibilité ; membres de l'arrière plus sombres pour la profondeur ;
 - décors en perspective atmosphérique : plans lointains sans contour et peu contrastés, premier plan contouré.
+- végétation et décor de premier plan construits à partir d'aides réutilisables (`foliage`, `tree`, `pine`, `cypress`, `palm`, `frond`, `fern`, `bush`, `rock`, `house`) : feuillage en amas contouré d'un seul trait, ombre et reflet, variations stables tirées de la position.
 - décors : seules les parties fixes sont dans l'image (volcans à cratère et coulées de lave, montagnes
   enneigées, château, tours de moulin, antennes). Tout ce qui bouge est animé par le client
   (`client/src/render/views/Ambience.ts`) : nuages qui dérivent, oiseaux et ptérosaures qui battent des

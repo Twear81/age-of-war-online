@@ -247,58 +247,310 @@ function mountain(
   return out.join("");
 }
 
+/** Graine locale dérivée d'une position : chaque élément a sa propre variation, stable d'un rendu à l'autre. */
+const seedAt = (x: number, y: number) => rng(Math.floor(x * 131 + y * 17));
+
+const f1 = (v: number) => v.toFixed(1);
+
+/**
+ * Amas de boules (feuillage, buisson) contouré d'un seul trait extérieur : on trace d'abord les boules
+ * avec un contour épais, puis on les repeint sans contour pour effacer les traits intérieurs. Ombre
+ * en bas à droite de chaque boule, reflet en haut à gauche, quelques touches de feuilles.
+ */
+function foliage(
+  p: Pen,
+  blobs: readonly (readonly [number, number, number])[],
+  color: string,
+  r: () => number,
+): string {
+  const out: string[] = [];
+  for (const [x, y, rad] of blobs)
+    out.push(p.circle(x, y, rad, { fill: color, cel: false, line: p.lw * 2.2 }));
+  for (const [x, y, rad] of blobs) out.push(p.circle(x, y, rad, flat(color)));
+  const dark = shade(color, 0.3);
+  const bright = light(color, 0.3);
+  for (const [x, y, rad] of blobs)
+    out.push(p.circle(x + rad * 0.22, y + rad * 0.3, rad * 0.68, flat(dark, 0.55)));
+  for (const [x, y, rad] of blobs)
+    out.push(p.circle(x - rad * 0.25, y - rad * 0.3, rad * 0.42, flat(bright, 0.6)));
+  // touches de feuilles : petites écailles sombres le long du bas de chaque boule
+  for (const [bx, by, rad] of blobs) {
+    const a = (0.15 + r() * 0.7) * Math.PI;
+    const tx = bx + Math.cos(a) * rad * 0.62;
+    const ty = by + Math.sin(a) * rad * 0.62;
+    out.push(p.circle(tx, ty, rad * 0.16, flat(dark, 0.6)));
+  }
+  return out.join("");
+}
+
+/** Feuillu : tronc effilé qui s'évase aux racines, deux branches, couronne d'amas de feuilles. */
 function tree(p: Pen, x: number, y: number, s: number, leaf: string, trunk: string): string {
-  return (
-    p.rect(x - 2 * s, y - 14 * s, 4 * s, 14 * s, s, { fill: trunk }) +
-    p.circle(x, y - 22 * s, 10 * s, { fill: leaf }) +
-    p.circle(x - 7 * s, y - 16 * s, 7 * s, { fill: leaf }) +
-    p.circle(x + 7 * s, y - 17 * s, 7.5 * s, { fill: leaf })
-  );
-}
-
-function palm(p: Pen, x: number, y: number, s: number, leaf: string, trunk: string): string {
-  const fronds = [-150, -110, -70, -30, 10]
-    .map((a) => {
-      const r = (a * Math.PI) / 180;
-      const ex = x + 4 * s + Math.cos(r) * 22 * s;
-      const ey = y - 46 * s + Math.sin(r) * 12 * s + 8 * s;
-      return p.path(
-        `M${x + 4 * s} ${y - 46 * s} Q${(x + ex) / 2} ${y - 56 * s} ${ex} ${ey} Q${(x + ex) / 2} ${y - 48 * s} ${x + 4 * s} ${y - 46 * s} Z`,
-        { fill: leaf },
-      );
-    })
-    .join("");
-  return (
+  const r = seedAt(x, y);
+  const lean = (r() - 0.5) * 5 * s;
+  const top = y - 20 * s;
+  const cx = x + lean;
+  const out: string[] = [
     p.path(
-      `M${x - 2 * s} ${y} Q${x - 4 * s} ${y - 24 * s} ${x + 2 * s} ${y - 46 * s} L${x + 6 * s} ${y - 46 * s} Q${x + 2 * s} ${y - 24 * s} ${x + 3 * s} ${y} Z`,
+      `M${f1(x - 4.5 * s)} ${y} Q${f1(x - 2 * s)} ${f1(y - 3 * s)} ${f1(x - 2.2 * s)} ${f1(y - 9 * s)} L${f1(cx - 1.6 * s)} ${f1(top)} L${f1(cx + 1.6 * s)} ${f1(top)} L${f1(x + 2.2 * s)} ${f1(y - 9 * s)} Q${f1(x + 2 * s)} ${f1(y - 3 * s)} ${f1(x + 4.5 * s)} ${y} Z`,
       { fill: trunk },
-    ) + fronds
-  );
+    ),
+    p.stroke(cx - 0.5 * s, top + 6 * s, cx - 6 * s, top - 1 * s, 1.4 * s, trunk),
+    p.stroke(cx + 0.5 * s, top + 4 * s, cx + 6.5 * s, top - 3 * s, 1.3 * s, trunk),
+  ];
+  const cy = top - 8 * s;
+  const j = () => (r() - 0.5) * 2.4 * s;
+  const blobs: [number, number, number][] = [
+    [cx - 9 * s + j(), cy + 3 * s + j(), 7.5 * s],
+    [cx + 9 * s + j(), cy + 2 * s + j(), 8 * s],
+    [cx + j(), cy + 5 * s, 8 * s],
+    [cx - 5 * s + j(), cy - 6 * s + j(), 8 * s],
+    [cx + 6 * s + j(), cy - 7 * s + j(), 8.5 * s],
+    [cx + j(), cy - 13 * s + j(), 7 * s],
+  ];
+  out.push(foliage(p, blobs, leaf, r));
+  return out.join("");
 }
 
-/** Buisson cel-shadé en trois boules. */
-function bush(p: Pen, x: number, y: number, s: number, color: string): string {
-  return (
-    p.circle(x - 8 * s, y - 6 * s, 8 * s, { fill: color }) +
-    p.circle(x + 8 * s, y - 6 * s, 7 * s, { fill: color }) +
-    p.circle(x, y - 10 * s, 10 * s, { fill: color })
-  );
+/** Conifère : étages dentelés, moitié éclairée, tronc court. */
+function pine(p: Pen, x: number, y: number, s: number, leaf: string, trunk: string): string {
+  const out: string[] = [p.rect(x - 2 * s, y - 10 * s, 4 * s, 10 * s, s, { fill: trunk })];
+  const tiers = 4;
+  for (let k = 0; k < tiers; k++) {
+    const w = (15 - k * 3) * s;
+    const base = y - 6 * s - k * 11 * s;
+    const tip = base - 20 * s;
+    // bord inférieur en dents de scie
+    const teeth: string[] = [];
+    for (let i = 0; i <= 6; i++) {
+      const tx = x + w - (i * 2 * w) / 6;
+      teeth.push(`L${f1(tx)} ${f1(base + (i % 2 ? -3 * s : 0))}`);
+    }
+    out.push(
+      p.path(`M${f1(x)} ${f1(tip)} L${f1(x + w)} ${f1(base)} ${teeth.join(" ")} Z`, {
+        fill: leaf,
+        cel: false,
+      }),
+      p.path(
+        `M${f1(x)} ${f1(tip)} L${f1(x - w)} ${f1(base)} L${f1(x - w * 0.15)} ${f1(base - 2 * s)} Z`,
+        flat(light(leaf, 0.22), 0.85),
+      ),
+    );
+  }
+  return out.join("");
 }
 
-/** Rocher arrondi avec reflet. */
-function rock(p: Pen, x: number, y: number, s: number, color: string): string {
+/** Cyprès : flamme sombre élancée, liseré clair côté soleil. */
+function cypress(p: Pen, x: number, y: number, s: number, leaf: string): string {
+  const h = 58 * s;
   return (
+    p.rect(x - 1.5 * s, y - 6 * s, 3 * s, 6 * s, 1, { fill: C.wood }) +
     p.path(
-      `M${x - 12 * s} ${y} Q${x - 13 * s} ${y - 10 * s} ${x - 4 * s} ${y - 13 * s} Q${x + 8 * s} ${y - 15 * s} ${x + 12 * s} ${y - 4 * s} L${x + 13 * s} ${y} Z`,
-      { fill: color },
+      `M${f1(x)} ${f1(y - 4 * s)} Q${f1(x - 9 * s)} ${f1(y - h * 0.45)} ${f1(x)} ${f1(y - h)} Q${f1(x + 9 * s)} ${f1(y - h * 0.45)} ${f1(x)} ${f1(y - 4 * s)} Z`,
+      { fill: leaf, cel: false },
     ) +
-    p.path(`M${x - 6 * s} ${y - 9 * s} Q${x} ${y - 12 * s} ${x + 5 * s} ${y - 10 * s}`, {
+    p.path(
+      `M${f1(x - 1 * s)} ${f1(y - 8 * s)} Q${f1(x - 7 * s)} ${f1(y - h * 0.45)} ${f1(x - 0.5 * s)} ${f1(y - h + 4 * s)} Q${f1(x - 3 * s)} ${f1(y - h * 0.45)} ${f1(x - 1 * s)} ${f1(y - 8 * s)} Z`,
+      flat(light(leaf, 0.28), 0.9),
+    )
+  );
+}
+
+/**
+ * Fronde (palme, fougère) : nervure courbe de (x0, y0) à (x1, y1) passant près de (qx, qy),
+ * folioles en dents de scie de largeur maximale `w` au milieu.
+ */
+function frond(
+  p: Pen,
+  x0: number,
+  y0: number,
+  qx: number,
+  qy: number,
+  x1: number,
+  y1: number,
+  w: number,
+  color: string,
+): string {
+  const at = (t: number): [number, number] => [
+    (1 - t) ** 2 * x0 + 2 * (1 - t) * t * qx + t * t * x1,
+    (1 - t) ** 2 * y0 + 2 * (1 - t) * t * qy + t * t * y1,
+  ];
+  const upper: string[] = [];
+  const lower: string[] = [];
+  const n = 14;
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const [px, py] = at(t);
+    const [ax, ay] = at(Math.min(1, t + 0.01));
+    const len = Math.hypot(ax - px, ay - py) || 1;
+    const nx = -(ay - py) / len;
+    const ny = (ax - px) / len;
+    const width = w * Math.sin(Math.PI * Math.min(1, t * 1.15)) * (i % 2 ? 1 : 0.45);
+    upper.push(`${f1(px + nx * width)} ${f1(py + ny * width)}`);
+    lower.push(`${f1(px - nx * width * 0.8)} ${f1(py - ny * width * 0.8)}`);
+  }
+  const d = `M${upper.join(" L")} L${lower.reverse().join(" L")} Z`;
+  return (
+    p.path(d, { fill: color, cel: false, line: p.lw * 0.9 }) +
+    p.path(`M${f1(x0)} ${f1(y0)} Q${f1(qx)} ${f1(qy)} ${f1(x1)} ${f1(y1)}`, {
       fill: "none",
-      stroke: light(color, 0.45),
-      line: 1.2,
+      stroke: shade(color, 0.35),
+      line: 0.9,
       cel: false,
     })
   );
+}
+
+/** Palmier : tronc courbe en anneaux, noix de coco, palmes retombantes à folioles. */
+function palm(p: Pen, x: number, y: number, s: number, leaf: string, trunk: string): string {
+  const r = seedAt(x, y);
+  const lean = (r() - 0.5) * 18 * s;
+  const h = 48 * s;
+  const crown: [number, number] = [x + lean, y - h];
+  const out: string[] = [];
+  const seg = 8;
+  for (let k = 0; k < seg; k++) {
+    const t0 = k / seg;
+    const t1 = (k + 1) / seg;
+    const bx = (t: number) => x + lean * t * t;
+    const w0 = (3.6 - t0 * 1.4) * s;
+    const w1 = (3.6 - t1 * 1.4) * s;
+    out.push(
+      p.path(
+        `M${f1(bx(t0) - w0)} ${f1(y - h * t0)} L${f1(bx(t1) - w1 - 0.6 * s)} ${f1(y - h * t1)} L${f1(bx(t1) + w1 + 0.6 * s)} ${f1(y - h * t1)} L${f1(bx(t0) + w0)} ${f1(y - h * t0)} Z`,
+        { fill: k % 2 ? trunk : light(trunk, 0.12), line: p.lw * 0.8 },
+      ),
+    );
+  }
+  const angles = [-168, -140, -112, -80, -52, -22, 4];
+  const backs = angles.filter((_, i) => i % 2 === 0);
+  const fronts = angles.filter((_, i) => i % 2 === 1);
+  const drawFronds = (list: number[], color: string) =>
+    list
+      .map((a) => {
+        const rad = (a * Math.PI) / 180;
+        const len = (24 + r() * 8) * s;
+        const ex = crown[0] + Math.cos(rad) * len;
+        const ey = crown[1] + Math.sin(rad) * len * 0.45 + 14 * s;
+        const qx = crown[0] + Math.cos(rad) * len * 0.55;
+        const qy = crown[1] + Math.sin(rad) * len * 0.5 - 6 * s;
+        return frond(p, crown[0], crown[1], qx, qy, ex, ey, 4.2 * s, color);
+      })
+      .join("");
+  out.push(drawFronds(backs, shade(leaf, 0.18)));
+  out.push(
+    p.circle(crown[0] - 2 * s, crown[1] + 3 * s, 2.4 * s, { fill: "#6a4a2a" }),
+    p.circle(crown[0] + 2.2 * s, crown[1] + 3.4 * s, 2.4 * s, { fill: "#5a3e22" }),
+  );
+  out.push(drawFronds(fronts, leaf));
+  return out.join("");
+}
+
+/** Buisson : amas de feuilles contouré, parfois fleuri. */
+function bush(p: Pen, x: number, y: number, s: number, color: string, flowers?: string): string {
+  const r = seedAt(x, y);
+  const blobs: [number, number, number][] = [
+    [x - 9 * s, y - 6 * s, 7 * s],
+    [x + 9 * s, y - 6 * s, 6.5 * s],
+    [x - 2 * s, y - 11 * s, 8.5 * s],
+    [x + 4 * s, y - 5 * s, 7 * s],
+  ];
+  let out = foliage(p, blobs, color, r);
+  if (flowers)
+    for (let i = 0; i < 5; i++)
+      out += p.circle(x + (r() - 0.5) * 18 * s, y - 4 * s - r() * 12 * s, 1.3 * s, flat(flowers));
+  return out;
+}
+
+/** Rocher facetté : face supérieure éclairée, flanc ombré, fissure, parfois de la mousse. */
+function rock(p: Pen, x: number, y: number, s: number, color: string, moss?: string): string {
+  const r = seedAt(x, y);
+  const w = (11 + r() * 5) * s;
+  const h = (9 + r() * 6) * s;
+  const peak = x + (r() - 0.5) * w * 0.6;
+  const body = `M${f1(x - w)} ${f1(y)} L${f1(x - w * 0.8)} ${f1(y - h * 0.6)} L${f1(peak - w * 0.25)} ${f1(y - h)} L${f1(peak + w * 0.35)} ${f1(y - h * 0.9)} L${f1(x + w * 0.85)} ${f1(y - h * 0.45)} L${f1(x + w)} ${f1(y)} Z`;
+  let out =
+    p.path(body, { fill: color }) +
+    p.path(
+      `M${f1(x - w * 0.8)} ${f1(y - h * 0.6)} L${f1(peak - w * 0.25)} ${f1(y - h)} L${f1(peak + w * 0.35)} ${f1(y - h * 0.9)} L${f1(peak + w * 0.1)} ${f1(y - h * 0.55)} Z`,
+      flat(light(color, 0.35), 0.9),
+    ) +
+    p.path(
+      `M${f1(peak + w * 0.35)} ${f1(y - h * 0.9)} L${f1(x + w * 0.85)} ${f1(y - h * 0.45)} L${f1(x + w)} ${f1(y)} L${f1(peak + w * 0.2)} ${f1(y)} Z`,
+      flat(shade(color, 0.35), 0.7),
+    ) +
+    p.path(
+      `M${f1(peak - w * 0.05)} ${f1(y - h * 0.6)} l${f1(2 * s)} ${f1(3 * s)} l${f1(-1.5 * s)} ${f1(3 * s)}`,
+      {
+        fill: "none",
+        stroke: shade(color, 0.5),
+        line: 0.9,
+        cel: false,
+      },
+    );
+  if (moss)
+    out += p.path(
+      `M${f1(x - w * 0.8)} ${f1(y - h * 0.6)} Q${f1(peak - w * 0.3)} ${f1(y - h * 1.08)} ${f1(peak + w * 0.2)} ${f1(y - h * 0.95)} Q${f1(peak - w * 0.2)} ${f1(y - h * 0.7)} ${f1(x - w * 0.8)} ${f1(y - h * 0.6)} Z`,
+      flat(moss, 0.9),
+    );
+  return out;
+}
+
+/** Fougère : touffe de frondes arquées. */
+function fern(p: Pen, x: number, y: number, s: number, color: string): string {
+  return [-62, -38, -14, 12, 36, 60]
+    .map((a, i) => {
+      const rad = ((a - 90) * Math.PI) / 180;
+      const len = (22 + (i % 3) * 5) * s;
+      const ex = x + Math.cos(rad) * len * 1.2;
+      const ey = y + Math.sin(rad) * len * 0.75;
+      const qx = x + Math.cos(rad) * len * 0.5;
+      const qy = y + Math.sin(rad) * len * 1.05;
+      return frond(p, x, y, qx, qy, ex, ey, 3.4 * s, i % 2 ? color : light(color, 0.12));
+    })
+    .join("");
+}
+
+/** Maison à colombages / crépie : mur ombré d'un côté, toit de tuiles débordant, fenêtres, cheminée. */
+function house(
+  p: Pen,
+  x: number,
+  y: number,
+  s: number,
+  wall: string,
+  roof: string,
+  r: () => number,
+): string {
+  const w = (30 + r() * 12) * s;
+  const h = (22 + r() * 6) * s;
+  const out: string[] = [
+    p.rect(x, y - h, w, h, 0, { fill: wall }),
+    p.rect(x + w * 0.62, y - h, w * 0.38, h, 0, flat(shade(wall, 0.18), 0.8)),
+  ];
+  if (r() < 0.6)
+    out.push(p.rect(x + w * 0.7, y - h - 14 * s, 5 * s, 12 * s, 0, { fill: shade(wall, 0.2) }));
+  const ov = 4 * s;
+  const apex = y - h - 16 * s;
+  out.push(
+    p.path(
+      `M${f1(x - ov)} ${f1(y - h + 2)} L${f1(x + w / 2)} ${f1(apex)} L${f1(x + w + ov)} ${f1(y - h + 2)} Z`,
+      { fill: roof },
+    ),
+  );
+  for (let k = 1; k < 4; k++) {
+    const t = k / 4;
+    out.push(
+      p.path(
+        `M${f1(x - ov + (w / 2 + ov) * t)} ${f1(y - h + 2 - (y - h + 2 - apex) * t)} L${f1(x + w + ov - (w / 2 + ov) * t)} ${f1(y - h + 2 - (y - h + 2 - apex) * t)}`,
+        { fill: "none", stroke: shade(roof, 0.3), line: 0.8, cel: false },
+      ),
+    );
+  }
+  out.push(
+    p.rect(x + w * 0.15, y - h * 0.62, 6 * s, 6 * s, 0.5, { fill: "#3e3a44", line: p.lw * 0.8 }),
+    p.rect(x + w * 0.15 - 2 * s, y - h * 0.62, 2 * s, 6 * s, 0, flat("#6a8a5a")),
+    p.rect(x + w * 0.42, y - 11 * s, 7 * s, 11 * s, 1, { fill: C.wood }),
+  );
+  return out.join("");
 }
 
 /** Rayons de lumière obliques partant du soleil. */
@@ -336,23 +588,23 @@ const THEMES: Record<string, Theme> = {
     },
     fore: (p, r) => {
       const out: string[] = [];
-      for (let i = 0; i < 18; i++) {
+      for (let i = 0; i < 7; i++)
+        out.push(rock(p, r() * BG.w, 592, 1 + r() * 0.9, "#8a7e70", "#6a8a3a"));
+      // prêles : tiges segmentées
+      for (let i = 0; i < 10; i++) {
         const x = r() * BG.w;
-        const s = 0.8 + r() * 0.7;
-        // fougères
-        out.push(
-          ...[-50, -25, 0, 25, 50].map((a) => {
-            const rad = ((a - 90) * Math.PI) / 180;
-            const ex = x + Math.cos(rad) * 24 * s;
-            const ey = 590 + Math.sin(rad) * 24 * s;
-            return p.path(
-              `M${x} 590 Q${(x + ex) / 2 - 4} ${(590 + ey) / 2} ${ex} ${ey} Q${(x + ex) / 2 + 4} ${(590 + ey) / 2} ${x} 590 Z`,
-              { fill: i % 2 ? "#5c8a36" : "#4a7a2e", line: 0.8 },
-            );
-          }),
-        );
+        for (let k = 0; k < 4; k++) {
+          const sx = x + k * 4;
+          const h = 16 + r() * 14;
+          out.push(p.line(sx, 591, sx + (k - 1.5) * 2, 591 - h, 1.6, "#6e9a3e"));
+          for (let n = 1; n < 4; n++)
+            out.push(p.line(sx - 2, 591 - (h * n) / 4, sx + 2, 591 - (h * n) / 4, 1, "#3e5a24"));
+        }
       }
-      for (let i = 0; i < 6; i++) out.push(rock(p, r() * BG.w, 592, 1 + r() * 0.8, "#8a7e70"));
+      for (let i = 0; i < 16; i++) {
+        const x = r() * BG.w;
+        out.push(fern(p, x, 591, 0.75 + r() * 0.6, i % 2 ? "#5c8a36" : "#4a7a2e"));
+      }
       return out.join("");
     },
     floor: (p, r) => {
@@ -399,10 +651,11 @@ const THEMES: Record<string, Theme> = {
     },
     props: (p, r) => {
       const out: string[] = [];
-      for (let i = 0; i < 16; i++) {
-        const x = r() * BG.w;
-        out.push(palm(p, x, 560 + r() * 20, 0.9 + r() * 0.6, "#4f7a33", C.wood));
-      }
+      const trees: [number, number, number][] = [];
+      for (let i = 0; i < 16; i++) trees.push([r() * BG.w, 560 + r() * 20, 0.9 + r() * 0.6]);
+      trees.sort((a, b) => a[1] - b[1]);
+      for (const [x, y, s] of trees)
+        out.push(palm(p, x, y, s, x % 3 < 1.5 ? "#4f7a33" : "#5a8a3a", "#8a6a42"));
       return out.join("");
     },
   },
@@ -432,24 +685,50 @@ const THEMES: Record<string, Theme> = {
         .join(""),
     fore: (p, r) => {
       const out: string[] = [];
-      // champs de blé en bandes
+      // carrés de blé : touffes d'épis
       for (let i = 0; i < 4; i++) {
-        const x = r() * (BG.w - 200);
+        const x0 = r() * (BG.w - 200);
         out.push(
           p.path(
-            `M${x} 590 L${x + 30} 572 L${x + 210} 572 L${x + 240} 590 Z`,
-            flat("#d8b85a", 0.85),
+            `M${x0} 591 L${x0 + 14} 580 L${x0 + 166} 580 L${x0 + 180} 591 Z`,
+            flat("#c9a24a", 0.8),
           ),
         );
-        for (let k = 0; k < 8; k++)
-          out.push(p.line(x + 40 + k * 22, 574, x + 34 + k * 24, 588, 1, "#b8963e"));
+        for (let k = 0; k < 16; k++) {
+          const x = x0 + 8 + k * 10.5 + (r() - 0.5) * 4;
+          const h = 14 + r() * 6;
+          const tip = x + (r() - 0.3) * 4;
+          out.push(
+            p.line(x, 591, tip, 591 - h, 1, "#b8903a"),
+            p.ellipse(tip, 591 - h - 3, 1.8, 4.2, { fill: "#e8c860", line: 0.6 }),
+          );
+        }
       }
-      // clôture en bois
-      for (let x = 20; x < BG.w; x += 26) {
-        if (r() < 0.3) continue;
-        out.push(p.rect(x, 572, 4, 18, 1, { fill: C.woodLight, line: 0.7 }));
+      // clôture : poteaux et deux lisses, par tronçons
+      for (let x = 30; x < BG.w - 120; x += 180 + r() * 120) {
+        const n = 3 + Math.floor(r() * 3);
+        const end = x + (n - 1) * 30;
+        for (let k = 0; k < n; k++)
+          out.push(p.rect(x + k * 30 - 2.5, 568, 5, 23, 1, { fill: C.woodLight, line: 0.8 }));
+        out.push(
+          p.rect(x - 4, 573, end - x + 8, 3, 1, { fill: C.wood, line: 0.7 }),
+          p.rect(x - 4, 582, end - x + 8, 3, 1, { fill: C.wood, line: 0.7 }),
+        );
+        x = end;
       }
-      for (let i = 0; i < 10; i++) out.push(bush(p, r() * BG.w, 592, 0.8 + r() * 0.6, "#4f8a3e"));
+      // bottes de foin
+      for (let i = 0; i < 4; i++) {
+        const x = r() * BG.w;
+        out.push(
+          p.ellipse(x, 584, 13, 8, { fill: "#d9b45a" }),
+          p.line(x - 9, 580, x + 9, 580, 0.8, "#a8843a"),
+          p.line(x - 10, 586, x + 10, 586, 0.8, "#a8843a"),
+        );
+      }
+      for (let i = 0; i < 10; i++)
+        out.push(
+          bush(p, r() * BG.w, 592, 0.8 + r() * 0.5, "#4f8a3e", i % 3 ? undefined : "#f4e27a"),
+        );
       return out.join("");
     },
     floor: (p, r) => {
@@ -532,9 +811,14 @@ const THEMES: Record<string, Theme> = {
           p.rect(hut.x - 3, hut.y, 7, 16, 0, flat("#7a6a5a")),
         );
       }
-      for (let i = 0; i < 26; i++)
+      const woods: [number, number, number, number][] = [];
+      for (let i = 0; i < 24; i++) woods.push([r() * BG.w, 565 + r() * 20, 0.9 + r() * 0.6, i]);
+      woods.sort((a, b) => a[1] - b[1]);
+      for (const [x, y, s, i] of woods)
         out.push(
-          tree(p, r() * BG.w, 565 + r() * 20, 1 + r() * 0.8, i % 3 ? "#4f8a3e" : "#3f7a36", C.wood),
+          i % 4 === 0
+            ? pine(p, x, y, s * 0.9, "#2f6a3a", C.wood)
+            : tree(p, x, y, s, i % 3 ? "#4f8a3e" : "#3f7a36", C.wood),
         );
       return out.join("");
     },
@@ -561,26 +845,71 @@ const THEMES: Record<string, Theme> = {
         .join(""),
     fore: (p, r) => {
       const out: string[] = [];
-      // rangs de vigne
+      // rangs de vigne : piquets, fil, ceps feuillus et grappes
       for (let i = 0; i < 3; i++) {
         const x0 = r() * (BG.w - 260);
-        for (let k = 0; k < 12; k++) {
+        out.push(p.line(x0, 575, x0 + 220, 575, 0.8, "#5a4030"));
+        for (let k = 0; k <= 11; k++) {
           const x = x0 + k * 20;
+          out.push(p.rect(x - 1.2, 572, 2.4, 19, 0.6, { fill: C.wood, line: 0.6 }));
+          if (k === 11) break;
+          const vr = rng(Math.floor(x * 7));
           out.push(
-            p.line(x, 590, x, 572, 1.4, C.wood),
-            p.circle(x, 574, 5.4, { fill: "#6f8a3a", line: 0.7 }),
+            foliage(
+              p,
+              [
+                [x + 6, 577, 5],
+                [x + 13, 576, 5.5],
+                [x + 10, 581, 4.6],
+              ],
+              "#6f8a3a",
+              vr,
+            ),
           );
+          if (vr() < 0.6)
+            for (const [gx, gy] of [
+              [0, 0],
+              [2.2, 0],
+              [1.1, 2],
+              [1.1, 4],
+            ] as const)
+              out.push(p.circle(x + 9 + gx, 584 + gy, 1.4, { fill: "#6a3a7a", line: 0.5 }));
         }
-        out.push(p.line(x0, 576, x0 + 220, 576, 0.8, C.wood));
       }
-      // fontaine / statue au loin sur la droite
+      // fontaine : vasque à deux étages, jets d'eau
       const fx = BG.w * 0.22;
+      const stone = "#d6c8a8";
       out.push(
-        p.rect(fx - 18, 576, 36, 14, 2, { fill: "#cbbd9e" }),
-        p.rect(fx - 4, 548, 8, 28, 2, { fill: "#cbbd9e" }),
-        p.circle(fx, 544, 6, { fill: "#cbbd9e" }),
+        p.path(`M${fx - 26} 591 L${fx - 22} 578 L${fx + 22} 578 L${fx + 26} 591 Z`, {
+          fill: stone,
+        }),
+        p.ellipse(fx, 578, 24, 4, { fill: "#7ab4c8" }),
+        p.rect(fx - 3, 556, 6, 22, 1, { fill: stone }),
+        p.path(`M${fx - 12} 556 Q${fx} 564 ${fx + 12} 556 Z`, { fill: stone }),
+        p.ellipse(fx, 556, 12, 2.4, { fill: "#7ab4c8" }),
+        p.circle(fx, 550, 3.4, { fill: stone }),
       );
-      for (let i = 0; i < 8; i++) out.push(bush(p, r() * BG.w, 592, 0.7 + r() * 0.5, "#6f8a3a"));
+      for (const d of [-1, 1])
+        out.push(
+          p.path(`M${fx} 548 Q${fx + d * 10} 540 ${fx + d * 14} 556`, {
+            fill: "none",
+            stroke: "#bfe4f0",
+            line: 1.2,
+            cel: false,
+            opacity: 0.85,
+          }),
+          p.path(`M${fx + d * 12} 557 Q${fx + d * 20} 562 ${fx + d * 21} 577`, {
+            fill: "none",
+            stroke: "#bfe4f0",
+            line: 1,
+            cel: false,
+            opacity: 0.8,
+          }),
+        );
+      for (let i = 0; i < 8; i++)
+        out.push(
+          bush(p, r() * BG.w, 592, 0.7 + r() * 0.5, "#6f8a3a", i % 2 ? "#e88a9a" : undefined),
+        );
       return out.join("");
     },
     floor: (p, r) => {
@@ -620,16 +949,20 @@ const THEMES: Record<string, Theme> = {
           p.rect(x - 3.5, y - 18, 7, 18, 3, flat("#5a4030")),
         );
       }
+      const walls = ["#e3cfa4", "#d9b98a", "#ead8b4"];
       for (let i = 0; i < 9; i++) {
         const x = 150 + r() * (BG.w - 300);
         out.push(
-          p.rect(x, 528, 34, 30, 2, { fill: "#d9c39a" }),
-          p.path(`M${x - 4} 530 L${x + 17} 510 L${x + 38} 530 Z`, { fill: "#b5523e" }),
-          p.rect(x + 12, 542, 10, 16, 1, { fill: C.wood }),
+          house(p, x, 558, 0.9, walls[i % 3] ?? "#e3cfa4", i % 2 ? "#b5523e" : "#a8462f", r),
         );
       }
-      for (let i = 0; i < 14; i++)
-        out.push(tree(p, r() * BG.w, 570 + r() * 15, 0.9 + r() * 0.6, "#6f8a3a", C.wood));
+      const grove: [number, number, number, number][] = [];
+      for (let i = 0; i < 18; i++) grove.push([r() * BG.w, 568 + r() * 18, 0.85 + r() * 0.5, i]);
+      grove.sort((a, b) => a[1] - b[1]);
+      for (const [x, y, s, i] of grove)
+        out.push(
+          i % 3 === 0 ? cypress(p, x, y, s, "#3e5a2a") : tree(p, x, y, s, "#6f8a3a", C.wood),
+        );
       return out.join("");
     },
   },
@@ -675,6 +1008,30 @@ const THEMES: Record<string, Theme> = {
             cel: false,
           }),
         );
+      }
+      // arbres calcinés
+      for (let i = 0; i < 5; i++) {
+        const x = r() * BG.w;
+        const h = 30 + r() * 20;
+        out.push(
+          p.path(`M${x - 4} 591 L${x - 1.5} ${591 - h} L${x + 1.5} ${591 - h} L${x + 4} 591 Z`, {
+            fill: "#3a322c",
+          }),
+          p.stroke(x, 591 - h * 0.6, x - 10, 591 - h * 0.85, 1.6, "#3a322c"),
+          p.stroke(x, 591 - h * 0.75, x + 9, 591 - h, 1.4, "#3a322c"),
+        );
+      }
+      // sacs de sable
+      for (let i = 0; i < 4; i++) {
+        const x = r() * BG.w;
+        for (const [dx, dy] of [
+          [0, 0],
+          [14, 0],
+          [28, 0],
+          [7, -7],
+          [21, -7],
+        ] as const)
+          out.push(p.ellipse(x + dx, 587 + dy, 8, 4.2, { fill: "#a8986a" }));
       }
       for (let i = 0; i < 7; i++) out.push(rock(p, r() * BG.w, 592, 0.9 + r() * 0.7, "#7a7468"));
       return out.join("");
