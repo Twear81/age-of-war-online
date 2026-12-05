@@ -1,0 +1,21 @@
+{
+  "name": "@aow/client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Client Phaser 4 : menu, salon, rendu interpolé de l'état serveur, HUD.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@colyseus/sdk": "^0.18.10",
+    "phaser": "^4.2.1"
+  },
+  "devDependencies": {
+    "@aow/shared": "*",
+    "vite": "^8.4.1"
+  }
+}

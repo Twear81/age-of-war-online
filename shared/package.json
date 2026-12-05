@@ -1,0 +1,13 @@
+{
+  "name": "@aow/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Données d'équilibrage et simulation pure du jeu (aucune dépendance réseau/rendu).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}
