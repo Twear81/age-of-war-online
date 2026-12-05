@@ -2,6 +2,7 @@
  * Test de rendu dans un vrai navigateur (Playwright + Chromium headless).
  *
  *   npm run build && npm run e2e:browser
+ *   E2E_SCALE=2 npm run e2e:browser   # écran haute densité (canevas ×2 ; lent sans GPU : captures surtout)
  *
  * Lance le serveur de production (qui sert le client buildé), ouvre deux onglets isolés :
  * l'hôte crée un salon, l'invité le rejoint par son code. On vérifie ensuite le rendu réel :
@@ -19,6 +20,8 @@ const URL = `http://127.0.0.1:${PORT}`;
 const root = resolve(import.meta.dirname, "..");
 const shots = resolve(root, "test-results/browser");
 const VIEWPORT = { width: 1280, height: 720 };
+/** Densité de pixels simulée (E2E_SCALE=2 : écran Retina, canevas rendu en ×2). */
+const SCALE = Number(process.env.E2E_SCALE ?? 1);
 
 const log = (msg: string) => console.log(`[browser] ${msg}`);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -63,7 +66,7 @@ async function waitForServer(): Promise<void> {
 
 /** Ouvre un onglet isolé et fait échouer le test à la moindre erreur JavaScript. */
 async function openPlayer(browser: Browser, name: string, errors: string[]): Promise<Page> {
-  const context = await browser.newContext({ viewport: VIEWPORT });
+  const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: SCALE });
   const page = await context.newPage();
   page.on("pageerror", (err) => errors.push(`${name}: ${err.message}`));
   page.on("console", (msg) => {
@@ -217,11 +220,12 @@ async function main(): Promise<void> {
       `unités achetées (or ${goldStart} → ${await gold(host)})`,
     );
     // Clic sur une unité de la file → annulée et remboursée.
-    await host.keyboard.press("Digit1");
+    // File bien remplie : la dernière unité ne peut pas sortir de production pendant le clic.
+    for (let i = 0; i < 3; i++) await host.keyboard.press("Digit1");
     const lastQueued = host.locator("button.queue-slot").last();
     await lastQueued.waitFor({ timeout: 3_000 });
     const goldBeforeCancel = await gold(host);
-    await lastQueued.click();
+    await lastQueued.click({ timeout: 5_000 });
     await host.waitForFunction(
       (g) =>
         Number(
