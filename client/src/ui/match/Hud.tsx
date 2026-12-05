@@ -1,0 +1,215 @@
+import { AGES, getAgeDef, getSpecialDef, getUnitDef, MAX_AGE } from "@aow/shared";
+import { useState } from "preact/hooks";
+import type { MatchSession } from "../../app/session";
+import { openMenu } from "../../app/store";
+import type { RemotePlayer } from "../../net/types";
+import { fmt, fmtSeconds } from "../format";
+import { Icon, RoleGlyph } from "../icons";
+import { ActionBar } from "./ActionBar";
+import { AudioControls } from "./AudioControls";
+import { perform } from "./actions";
+import { Minimap } from "./Minimap";
+
+/** HUD de partie : ressources (haut gauche), production (haut centre), actions (haut droite), mini-carte. */
+export function Hud({ session }: { session: MatchSession }) {
+  void session.version.value; // re-rendu à chaque patch d'état
+  const state = session.state;
+  const me = session.me();
+  const foe = session.opponent();
+  if (!me || !foe || !state.players) return null;
+  const playing = state.phase === "playing";
+
+  return (
+    <div class={`hud ${playing ? "" : "hud-idle"}`}>
+      <ResourcePanel me={me} foe={foe} seat={session.mySeat() ?? 0} />
+      <ProductionPanel me={me} />
+      <ActionBar session={session} me={me} />
+      <SpecialButton session={session} me={me} />
+      <Minimap session={session} />
+      <AudioControls />
+      <ForfeitButton session={session} />
+      <Toasts session={session} />
+      <ConnectionBanner session={session} />
+    </div>
+  );
+}
+
+function ResourcePanel({ me, foe, seat }: { me: RemotePlayer; foe: RemotePlayer; seat: 0 | 1 }) {
+  const age = getAgeDef(me.age);
+  const next = me.age < MAX_AGE ? AGES[me.age + 1] : undefined;
+  const threshold = age.xpToNextAge;
+  const xpRatio = threshold ? Math.min(1, me.xp / threshold) : 1;
+  const foeAge = getAgeDef(foe.age);
+  return (
+    <div class="panel resources">
+      <div class="gold" data-testid="gold">
+        <Icon.coin size={30} />
+        <strong>{fmt(me.gold)}</strong>
+        <small>+{String(age.passiveGoldPerSecond).replace(".", ",")}/s</small>
+      </div>
+      <div class="xp">
+        <div class="xp-head">
+          <span class={`age-badge seat-${seat}`}>{age.name}</span>
+          <span>
+            XP {fmt(me.xp)}
+            {threshold ? ` / ${fmt(threshold)}` : ""}
+          </span>
+        </div>
+        <div class="bar">
+          <div
+            class={`bar-fill ${xpRatio >= 1 && next ? "ready" : ""}`}
+            style={{ width: `${xpRatio * 100}%` }}
+          />
+        </div>
+        <small>{next ? `Prochain âge : ${next.name}` : "Dernier âge atteint"}</small>
+      </div>
+      <div class="bases">
+        <BaseLine label="Votre base" hp={me.baseHp} max={age.baseMaxHp} />
+        <BaseLine
+          label={`${foe.name || "Adversaire"} · ${foeAge.name}`}
+          hp={foe.baseHp}
+          max={foeAge.baseMaxHp}
+          foe
+        />
+      </div>
+    </div>
+  );
+}
+
+function BaseLine({
+  label,
+  hp,
+  max,
+  foe,
+}: {
+  label: string;
+  hp: number;
+  max: number;
+  foe?: boolean;
+}) {
+  const ratio = Math.max(0, Math.min(1, hp / max));
+  return (
+    <div class={`base-line ${foe ? "foe" : ""}`}>
+      <span>{label}</span>
+      <div class="bar small">
+        <div class="bar-fill hp" style={{ width: `${ratio * 100}%` }} />
+      </div>
+      <span class="num">{fmt(Math.max(0, Math.ceil(hp)))}</span>
+    </div>
+  );
+}
+
+function ProductionPanel({ me }: { me: RemotePlayer }) {
+  const queue = Array.from(me.queue);
+  const head = queue[0];
+  const headDef = head ? getUnitDef(head.unitId) : undefined;
+  const progress = head && headDef ? 1 - head.remaining / headDef.buildTime : 0;
+  const slots = Array.from({ length: 5 }, (_, position) => ({ position, item: queue[position] }));
+  return (
+    <div class="panel production" data-testid="production">
+      <div class="production-label">
+        {headDef
+          ? head && head.remaining <= 0
+            ? `${headDef.name} attend la voie libre…`
+            : `Production : ${headDef.name}`
+          : "Aucune production"}
+      </div>
+      <div class="bar">
+        <div class="bar-fill prod" style={{ width: `${Math.max(0, progress) * 100}%` }} />
+      </div>
+      <div class="queue">
+        {slots.map(({ position, item }) => {
+          const def = item ? getUnitDef(item.unitId) : undefined;
+          return (
+            <div key={position} class={`queue-slot ${def ? "filled" : ""}`} title={def?.name}>
+              {def ? <RoleGlyph role={def.role} size={18} /> : null}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function SpecialButton({ session, me }: { session: MatchSession; me: RemotePlayer }) {
+  // Colyseus mute l'état sur place : lire la version abonne ce composant à chaque patch.
+  void session.version.value;
+  const def = getSpecialDef(getAgeDef(me.age).special);
+  if (!def) return null;
+  const ready = me.specialCooldown <= 0;
+  const ratio = ready ? 1 : 1 - me.specialCooldown / def.cooldown;
+  return (
+    <button
+      type="button"
+      class={`special ${ready ? "ready" : ""}`}
+      data-ui
+      data-testid="special"
+      style={{ "--progress": `${ratio * 360}deg` }}
+      onClick={() => perform(session, { type: "special" })}
+      aria-label={`Attaque spéciale : ${def.name}`}
+    >
+      <span class="special-ring">
+        <Icon.special size={30} />
+      </span>
+      <span class="special-text">
+        <strong>{def.name}</strong>
+        <small>{ready ? "Prête" : fmtSeconds(Math.ceil(me.specialCooldown))}</small>
+      </span>
+      <kbd>Espace</kbd>
+    </button>
+  );
+}
+
+function ForfeitButton({ session }: { session: MatchSession }) {
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <div class="forfeit" data-ui>
+      {confirming ? (
+        <>
+          <button
+            type="button"
+            class="btn btn-danger btn-small"
+            onClick={() => {
+              session.leave();
+              openMenu();
+            }}
+          >
+            <Icon.flag size={16} /> Confirmer l'abandon
+          </button>
+          <button type="button" class="btn btn-small" onClick={() => setConfirming(false)}>
+            Annuler
+          </button>
+        </>
+      ) : (
+        <button type="button" class="btn btn-small" onClick={() => setConfirming(true)}>
+          <Icon.flag size={16} /> Abandonner
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Toasts({ session }: { session: MatchSession }) {
+  return (
+    <div class="toasts" aria-live="polite">
+      {session.toasts.value.map((t) => (
+        <div key={t.id} class={`toast tone-${t.tone}`}>
+          {t.text}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ConnectionBanner({ session }: { session: MatchSession }) {
+  const state = session.state;
+  let text = "";
+  if (session.dropped.value) text = "Connexion perdue — reconnexion en cours…";
+  else if (state.reconnectTimeout > 0)
+    text = `Adversaire déconnecté — partie en pause (forfait dans ${Math.ceil(state.reconnectTimeout)} s)`;
+  return text ? (
+    <div class="banner" role="alert">
+      {text}
+    </div>
+  ) : null;
+}

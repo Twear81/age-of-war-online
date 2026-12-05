@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Client Phaser 4 : menu, salon, rendu interpolé de l'état serveur, HUD.",
+  "description": "Client : interface Preact (menu, salon, HUD) et champ de bataille Phaser 4 interpolé.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
@@ -12,10 +12,13 @@
   },
   "dependencies": {
     "@colyseus/sdk": "^0.18.10",
-    "phaser": "^4.2.1"
+    "@preact/signals": "^2.11.4",
+    "phaser": "^4.2.1",
+    "preact": "^11.3.0"
   },
   "devDependencies": {
     "@aow/shared": "*",
+    "@preact/preset-vite": "^2.10.6",
     "vite": "^8.4.1"
   }
 }

@@ -27,11 +27,3 @@ export function hpColor(ratio: number): number {
   if (ratio > 0.3) return 0xf2c14e;
   return 0xe5484d;
 }
-
-/** Couleurs du décor. */
-export const SCENERY = {
-  sky: 0x1a2236,
-  skyLow: 0x27324d,
-  ground: 0x3b3326,
-  groundLine: 0x5a4c36,
-} as const;
