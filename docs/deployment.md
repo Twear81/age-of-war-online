@@ -35,6 +35,27 @@ docker compose pull && docker compose up -d --build   # mise à jour après git 
 
 Sans Docker : `npm ci && npm run build && PORT=2567 npm start`.
 
+### Hôte sans place pour construire
+
+Le build complet demande plus d'un Go (dépendances de dev, cache). Sur une VM au disque serré, on construit l'image
+ailleurs (poste de dev) et on la transfère par SSH : seule l'image finale (≈ 330 Mo) arrive sur l'hôte.
+
+```bash
+docker build -t age-of-war-versus:latest .
+docker save age-of-war-versus:latest | gzip -1 | ssh <hôte> 'gunzip | docker load'
+ssh <hôte> 'cd ~/docker/age-of-war && docker compose up -d'
+```
+
+Sur l'hôte, le compose référence alors `image: age-of-war-versus:latest` **sans** `build:`. Si Watchtower tourne,
+exclure le conteneur (image locale, absente des registres) :
+
+```yaml
+    labels:
+      com.centurylinklabs.watchtower.enable: "false"
+```
+
+Vérifier que le port 2567 de l'hôte est ouvert pour la machine Caddy (pare-feu Proxmox compris).
+
 ## Caddy
 
 Les WebSockets passent par `reverse_proxy` **sans configuration particulière** (Caddy gère l'upgrade HTTP/1.1).
