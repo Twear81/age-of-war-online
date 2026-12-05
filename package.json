@@ -21,7 +21,8 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p scripts/tsconfig.json --noEmit",
-    "e2e": "tsx scripts/e2e.ts"
+    "e2e": "tsx scripts/e2e.ts",
+    "e2e:browser": "tsx scripts/browser-e2e.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
