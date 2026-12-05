@@ -91,6 +91,11 @@ Les calculs sont des fonctions pures (`game/camera.ts`, testées). Preact publie
 (`cameraInput`), Phaser applique le pas à chaque image et republie la position (`cameraScroll`) pour la mini-carte.
 En début de partie, la caméra est placée sur la base du joueur.
 
+**Netteté** : la scène raisonne toujours en 1280×720 unités, mais le canevas est créé à la résolution réelle
+du conteneur (facteur de 1 à 2 selon la taille et la densité de l'écran, `renderZoom` dans `game/createBattle.ts`)
+et la caméra zoome d'autant depuis son coin haut gauche (`scrollX` reste le bord gauche de la vue). Les sprites
+(3 px par unité) et les décors (2 px par unité) restent donc nets en 1440p ou sur écran Retina.
+
 ### Interpolation
 
 À chaque patch (`room.onStateChange`), la position de chaque unité est enregistrée avec l'heure locale.

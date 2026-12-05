@@ -26,6 +26,8 @@ const filter = process.argv[2] ?? "";
 const only = (id: string) => !filter || id.includes(filter);
 /** Taille des portraits (px) : deux fois la taille d'affichage des boutons, pour les écrans denses. */
 const PORTRAIT = { w: 80, h: 76 };
+/** Résolution des décors (px par unité de monde). */
+const BACKGROUND_RES = 2;
 
 const gallery: string[] = [];
 
@@ -82,7 +84,8 @@ try {
     );
   }
   for (const [id, art] of backgroundArts(only)) {
-    const img = composeImage(art.w, art.h, art.defs, art.body, true, 1);
+    // 2 px par unité : reste net quand le canevas est rendu en haute résolution (écrans 1440p, Retina).
+    const img = composeImage(art.w, art.h, art.defs, art.body, true, BACKGROUND_RES);
     out(
       "backgrounds",
       `${id}.webp`,

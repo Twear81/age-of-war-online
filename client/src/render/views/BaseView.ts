@@ -74,6 +74,7 @@ export class BattleBaseView implements BaseView {
         color: "#ffffff",
         stroke: "#000000",
         strokeThickness: 3,
+        resolution: 2,
       })
       .setOrigin(0.5);
 

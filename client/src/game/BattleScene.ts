@@ -38,6 +38,8 @@ export class BattleScene extends Phaser.Scene {
 
   constructor(
     private readonly session: MatchSession,
+    /** Facteur de rendu du canevas (voir createBattle) : la caméra zoome d'autant. */
+    private readonly zoom = 1,
     private readonly views: ViewFactory = defaultViewFactory,
   ) {
     super("battle");
@@ -52,7 +54,9 @@ export class BattleScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.cameras.main.setBounds(0, 0, WORLD_WIDTH, this.scale.height);
+    // Zoom depuis le coin haut gauche : scrollX reste l'abscisse du bord gauche de la vue. Pas de
+    // bornes Phaser (pensées pour un zoom centré) : le défilement est déjà borné par stepCamera.
+    this.cameras.main.setOrigin(0, 0).setZoom(this.zoom);
     this.audio = new AudioManager(this.sound);
     this.buildField();
 
